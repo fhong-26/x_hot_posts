@@ -75,5 +75,14 @@ export function loadConfig(): DigestConfig {
     summaryOutputCostPerMillion: parseNumber(process.env.OPENROUTER_SUMMARY_OUTPUT_COST_PER_MILLION, 0.4),
     synthesisInputCostPerMillion: parseNumber(process.env.OPENROUTER_SYNTHESIS_INPUT_COST_PER_MILLION, 0.93),
     synthesisOutputCostPerMillion: parseNumber(process.env.OPENROUTER_SYNTHESIS_OUTPUT_COST_PER_MILLION, 3.0),
+    emailEnabled: parseBoolean(process.env.EMAIL_ENABLED, false),
+    emailFrom: process.env.EMAIL_FROM || undefined,
+    emailTo: parseList(process.env.EMAIL_TO, []),
+    emailSubjectPrefix: process.env.EMAIL_SUBJECT_PREFIX || "X Daily Hot Posts",
+    smtpHost: process.env.SMTP_HOST || undefined,
+    smtpPort: Math.floor(parseNumber(process.env.SMTP_PORT, 587)),
+    smtpSecure: parseBoolean(process.env.SMTP_SECURE, false),
+    smtpUser: process.env.SMTP_USER || undefined,
+    smtpPassword: process.env.SMTP_PASSWORD || undefined,
   };
 }
