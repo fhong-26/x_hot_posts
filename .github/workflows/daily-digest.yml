@@ -3,7 +3,7 @@ name: Daily X Digest
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 9 * * *"
+    - cron: "0 9 */3 * *"
       timezone: "Europe/Paris"
 
 jobs:
@@ -27,12 +27,15 @@ jobs:
         env:
           DIGEST_DEMO_MODE: ${{ vars.DIGEST_DEMO_MODE || 'false' }}
           DIGEST_TIMEZONE: ${{ vars.DIGEST_TIMEZONE || 'Europe/Paris' }}
-          DIGEST_ITEM_COUNT: ${{ vars.DIGEST_ITEM_COUNT || '8' }}
-          DIGEST_TOPICS: ${{ vars.DIGEST_TOPICS }}
-          DIGEST_HANDLES: ${{ vars.DIGEST_HANDLES }}
+          DIGEST_ITEM_COUNT: ${{ vars.DIGEST_ITEM_COUNT || '3' }}
+          DIGEST_TOPICS: ${{ vars.DIGEST_TOPICS || 'open source;Anthropic;harness engineering;loop engineering' }}
+          DIGEST_HANDLES: ${{ vars.DIGEST_HANDLES || 'karpathy,claudeai,AnthropicAI,bcherny,simonw' }}
+          DIGEST_MAX_RESULTS_PER_QUERY: ${{ vars.DIGEST_MAX_RESULTS_PER_QUERY || '10' }}
+          DIGEST_MIN_LIKES: ${{ vars.DIGEST_MIN_LIKES || '20' }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'z-ai/glm-5.2' }}
+          OPENROUTER_SUMMARY_MODEL: ${{ vars.OPENROUTER_SUMMARY_MODEL || 'google/gemini-2.5-flash-lite' }}
+          OPENROUTER_SYNTHESIS_MODEL: ${{ vars.OPENROUTER_SYNTHESIS_MODEL || 'z-ai/glm-5.2' }}
           OPENROUTER_SITE_URL: ${{ vars.OPENROUTER_SITE_URL }}
           OPENROUTER_APP_NAME: ${{ vars.OPENROUTER_APP_NAME || 'X Daily Hot Posts' }}
 

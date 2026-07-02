@@ -61,6 +61,7 @@ export type SearchTrace = {
   label: string;
   query: string;
   url: string;
+  readableUrl: string;
   resultCount: number;
 };
 

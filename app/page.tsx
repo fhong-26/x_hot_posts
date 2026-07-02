@@ -212,11 +212,17 @@ export default async function Home() {
             </h2>
             <div className="traceList">
               {digest.trace.searchQueries.map((query) => (
-                <a href={query.url} key={`${query.label}-${query.query}`} rel="noreferrer" target="_blank">
-                  <strong>{query.label}</strong>
-                  <span>{query.resultCount} results</span>
-                  <code>{query.url}</code>
-                </a>
+                <div className="searchTraceItem" key={`${query.label}-${query.query}`}>
+                  <a href={query.readableUrl ?? query.url} rel="noreferrer" target="_blank">
+                    <strong>{query.label}</strong>
+                    <span>{query.resultCount} results</span>
+                    <code>{query.readableUrl ?? query.url}</code>
+                  </a>
+                  <details>
+                    <summary>API trace</summary>
+                    <code>{query.url}</code>
+                  </details>
+                </div>
               ))}
             </div>
           </section>

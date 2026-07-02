@@ -312,14 +312,41 @@ h1 {
   gap: 8px;
 }
 
-.traceList a {
+.traceList > a,
+.searchTraceItem {
   background: #342d27;
   border: 1px solid #4b423a;
   border-radius: 8px;
   display: grid;
   gap: 5px;
   padding: 10px;
+}
+
+.traceList > a,
+.searchTraceItem a {
   text-decoration: none;
+}
+
+.searchTraceItem a {
+  display: grid;
+  gap: 5px;
+}
+
+.searchTraceItem details {
+  border-top: 1px solid #4b423a;
+  margin-top: 4px;
+  padding-top: 8px;
+}
+
+.searchTraceItem summary {
+  color: #c8bdad;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.searchTraceItem details code {
+  display: block;
+  margin-top: 6px;
 }
 
 .traceList strong {

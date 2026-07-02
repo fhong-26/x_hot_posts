@@ -50,6 +50,7 @@ type BuiltQuery = {
   topic?: string;
   query: string;
   url: string;
+  readableUrl: string;
 };
 
 function quoteTerm(term: string): string {
@@ -62,16 +63,28 @@ export function buildSearchQueries(config: DigestConfig): BuiltQuery[] {
   for (const topic of config.topics) {
     const query = `${quoteTerm(topic)} lang:${config.language} -is:retweet`;
     const url = buildRecentSearchUrl(query, config.maxResultsPerQuery);
-    queries.push({ label: `topic:${topic}`, topic, query, url });
+    const readableUrl = buildReadableSearchUrl(query);
+    queries.push({ label: `topic:${topic}`, topic, query, url, readableUrl });
   }
 
   for (const handle of config.handles) {
     const query = `from:${handle} lang:${config.language} -is:retweet`;
     const url = buildRecentSearchUrl(query, config.maxResultsPerQuery);
-    queries.push({ label: `people:${handle}`, query, url });
+    const readableUrl = buildReadableSearchUrl(query);
+    queries.push({ label: `people:${handle}`, query, url, readableUrl });
   }
 
   return queries;
+}
+
+function buildReadableSearchUrl(query: string): string {
+  const params = new URLSearchParams({
+    q: query,
+    src: "typed_query",
+    f: "live",
+  });
+
+  return `https://x.com/search?${params.toString()}`;
 }
 
 function buildRecentSearchUrl(query: string, maxResults: number): string {
@@ -143,6 +156,7 @@ export async function collectXPosts(config: DigestConfig): Promise<CollectionRes
       label: builtQuery.label,
       query: builtQuery.query,
       url: builtQuery.url,
+      readableUrl: builtQuery.readableUrl,
       resultCount,
     });
 
@@ -163,7 +177,7 @@ export async function collectXPosts(config: DigestConfig): Promise<CollectionRes
         links: mapLinks(rawPost),
         matchedQueryLabels: [builtQuery.label],
         matchedTopics: builtQuery.topic ? [builtQuery.topic] : [],
-        sourceSearchUrls: [builtQuery.url],
+        sourceSearchUrls: [builtQuery.readableUrl],
       };
 
       const existing = postsById.get(post.id);

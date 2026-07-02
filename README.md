@@ -32,7 +32,7 @@ Goal: prove the end-to-end daily brief loop.
 - Daily JSON output.
 - Web UI for the latest digest.
 - Demo mode with mock posts and no required secrets.
-- GitHub Actions schedule template for `09:00 Europe/Paris`.
+- GitHub Actions schedule template for every third day at `09:00 Europe/Paris`.
 
 Time: 3-5 days.
 
@@ -100,6 +100,18 @@ The generated digest includes:
 - `costs.perItem`
 
 The UI surfaces the same information so the recommendation process is inspectable.
+
+Readable X search links are shown first in the UI. The raw X API URLs remain available in collapsed "API trace" details for debugging.
+
+## Default Source Pack
+
+The default source pack is tuned for a lower-cost personal digest:
+
+- Topics: `open source`, `Anthropic`, `harness engineering`, `loop engineering`
+- Active people: `@karpathy`, `@claudeai`, `@AnthropicAI`, `@bcherny`, `@simonw`
+- Optional people to try later: `@DarioAmodei`, `@AndrewYNg`, `@lennysan`, `@claude_code`
+
+Each extra person adds another X search. With `DIGEST_MAX_RESULTS_PER_QUERY=10`, each additional person can return up to 10 more posts.
 
 ## Model Routing
 
@@ -181,7 +193,9 @@ npm run digest:generate  # Generate today's digest JSON
 
 ## Scheduled Runs
 
-The repository includes `.github/workflows/daily-digest.yml`, configured for `09:00 Europe/Paris`.
+The repository includes `.github/workflows/daily-digest.yml`, configured for every third day at `09:00 Europe/Paris`.
+
+The cron expression is `0 9 */3 * *`, which runs on day-of-month steps. That keeps the average cadence near every three days, but month boundaries can make one interval shorter or longer.
 
 The workflow uploads the generated digest as an artifact. It does not commit daily digest output back into the repository, because real topics, people, and fetched content may be personal even when the source posts are public.
 

@@ -49,6 +49,7 @@ function demoCollection(config: DigestConfig): CollectionResult {
     label: query.label,
     query: query.query,
     url: query.url,
+    readableUrl: query.readableUrl,
     resultCount: posts.filter((post) => post.matchedQueryLabels.includes(query.label)).length,
   }));
 

@@ -3,13 +3,13 @@ import "dotenv/config";
 import type { DigestConfig } from "./types";
 
 const DEFAULT_TOPICS = [
-  "AI agents",
-  "open source LLMs",
-  "startup infrastructure",
-  "developer tools",
+  "open source",
+  "Anthropic",
+  "harness engineering",
+  "loop engineering",
 ];
 
-const DEFAULT_HANDLES = ["karpathy", "sama", "OpenAI"];
+const DEFAULT_HANDLES = ["karpathy", "claudeai", "AnthropicAI", "bcherny", "simonw"];
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value.trim() === "") {
@@ -53,15 +53,15 @@ export function loadConfig(): DigestConfig {
   return {
     demoMode: parseBoolean(process.env.DIGEST_DEMO_MODE, true),
     timezone: process.env.DIGEST_TIMEZONE || "Europe/Paris",
-    itemCount: Math.max(1, Math.floor(parseNumber(process.env.DIGEST_ITEM_COUNT, 8))),
+    itemCount: Math.max(1, Math.floor(parseNumber(process.env.DIGEST_ITEM_COUNT, 3))),
     topics,
     handles,
     language: process.env.DIGEST_LANGUAGE || "en",
     maxResultsPerQuery: Math.min(
       100,
-      Math.max(10, Math.floor(parseNumber(process.env.DIGEST_MAX_RESULTS_PER_QUERY, 25))),
+      Math.max(10, Math.floor(parseNumber(process.env.DIGEST_MAX_RESULTS_PER_QUERY, 10))),
     ),
-    minLikes: Math.max(0, Math.floor(parseNumber(process.env.DIGEST_MIN_LIKES, 0))),
+    minLikes: Math.max(0, Math.floor(parseNumber(process.env.DIGEST_MIN_LIKES, 20))),
     fetchArticles: parseBoolean(process.env.DIGEST_FETCH_ARTICLES, true),
     outputDir: process.env.DIGEST_OUTPUT_DIR || "data/digests",
     xBearerToken: process.env.X_BEARER_TOKEN || undefined,
