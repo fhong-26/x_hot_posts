@@ -12,7 +12,7 @@ The first version focuses on a single-user local workflow:
 - Run a daily digest generator with real X API credentials or demo data.
 - Rank posts with an explainable popularity score.
 - Fetch linked article text when available.
-- Summarize each ranked item with OpenRouter/GLM 5.2, or fall back to deterministic demo summaries without secrets.
+- Summarize each ranked item with a cheap OpenRouter model, then use GLM 5.2 only for final daily synthesis.
 - Store traceable digest JSON under `data/digests/`.
 - Display the latest digest in a web UI with cost and search trace visibility.
 
@@ -28,7 +28,7 @@ Goal: prove the end-to-end daily brief loop.
 - Direct X API calls for the first runtime path. These are the same endpoint family exposed through X MCP; an official MCP client adapter is planned for Stage 2.
 - Popularity ranking.
 - Article extraction for linked URLs.
-- OpenRouter summary generation.
+- OpenRouter item summaries and daily synthesis.
 - Daily JSON output.
 - Web UI for the latest digest.
 - Demo mode with mock posts and no required secrets.
@@ -100,6 +100,33 @@ The generated digest includes:
 - `costs.perItem`
 
 The UI surfaces the same information so the recommendation process is inspectable.
+
+## Model Routing
+
+The app uses a two-tier model strategy:
+
+- Cheap summary model for each post/article item.
+- Strong synthesis model for the final daily brief: themes, tensions, and why the set matters together.
+
+Default configuration:
+
+- Item summaries: `google/gemini-2.5-flash-lite`
+- Daily synthesis: `z-ai/glm-5.2`
+
+| Role | Model | Size / Class | Context | OpenRouter Price / 1M Tokens | Why Consider It |
+| --- | --- | --- | --- | --- | --- |
+| Default item summary | `google/gemini-2.5-flash-lite` | Lightweight Gemini 2.5 family; exact parameter count not listed | 1M | $0.10 input / $0.40 output | Best default for short summaries: cheap, fast, and enough context for clipped article text. |
+| Alternative item summary | `z-ai/glm-4.7-flash` | 30B-class | 203K | $0.06 input / $0.40 output | Very cheap input cost and same model family as GLM 5.2. |
+| Alternative item summary | `mistralai/mistral-small-2603` | Small open-weight class; exact parameter count not listed | 262K | $0.15 input / $0.60 output | Good open-weight story for a portfolio project. |
+| Alternative item summary | `qwen/qwen3.6-flash` | Flash model; exact parameter count not listed | 1M | $0.1875 input / $1.125 output | Strong long-context alternative if Gemini output quality is inconsistent. |
+| Daily synthesis | `z-ai/glm-5.2` | Large-scale reasoning model | 1M | $0.93 input / $3.00 output | Reserved for the one higher-value synthesis call per day. |
+
+Cost assumptions are explicit in `.env.example`:
+
+- `OPENROUTER_SUMMARY_INPUT_COST_PER_MILLION`
+- `OPENROUTER_SUMMARY_OUTPUT_COST_PER_MILLION`
+- `OPENROUTER_SYNTHESIS_INPUT_COST_PER_MILLION`
+- `OPENROUTER_SYNTHESIS_OUTPUT_COST_PER_MILLION`
 
 ## Popularity Score
 

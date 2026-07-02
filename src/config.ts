@@ -66,10 +66,14 @@ export function loadConfig(): DigestConfig {
     outputDir: process.env.DIGEST_OUTPUT_DIR || "data/digests",
     xBearerToken: process.env.X_BEARER_TOKEN || undefined,
     openRouterApiKey: process.env.OPENROUTER_API_KEY || undefined,
-    openRouterModel: process.env.OPENROUTER_MODEL || "z-ai/glm-5.2",
+    openRouterSummaryModel:
+      process.env.OPENROUTER_SUMMARY_MODEL || process.env.OPENROUTER_MODEL || "google/gemini-2.5-flash-lite",
+    openRouterSynthesisModel: process.env.OPENROUTER_SYNTHESIS_MODEL || "z-ai/glm-5.2",
     openRouterSiteUrl: process.env.OPENROUTER_SITE_URL || undefined,
     openRouterAppName: process.env.OPENROUTER_APP_NAME || "X Daily Hot Posts",
-    inputCostPerMillion: parseNumber(process.env.OPENROUTER_INPUT_COST_PER_MILLION, 0.93),
-    outputCostPerMillion: parseNumber(process.env.OPENROUTER_OUTPUT_COST_PER_MILLION, 3.0),
+    summaryInputCostPerMillion: parseNumber(process.env.OPENROUTER_SUMMARY_INPUT_COST_PER_MILLION, 0.1),
+    summaryOutputCostPerMillion: parseNumber(process.env.OPENROUTER_SUMMARY_OUTPUT_COST_PER_MILLION, 0.4),
+    synthesisInputCostPerMillion: parseNumber(process.env.OPENROUTER_SYNTHESIS_INPUT_COST_PER_MILLION, 0.93),
+    synthesisOutputCostPerMillion: parseNumber(process.env.OPENROUTER_SYNTHESIS_OUTPUT_COST_PER_MILLION, 3.0),
   };
 }

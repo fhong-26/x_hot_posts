@@ -1,4 +1,4 @@
-import type { DigestConfig, ItemCost, LinkedArticle, RankedPost } from "./types";
+import type { DailySynthesis, DigestConfig, DigestItem, ItemCost, LinkedArticle, RankedPost } from "./types";
 
 type SummaryResult = {
   title: string;
@@ -16,17 +16,31 @@ type OpenRouterResponse = {
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
+    cost?: number;
   };
+};
+
+type OpenRouterJson = {
+  title?: unknown;
+  summary?: unknown;
+  whyItMatters?: unknown;
+  themes?: unknown;
+  contradictions?: unknown;
 };
 
 function estimateTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-function estimateCost(config: DigestConfig, inputTokens: number, outputTokens: number): number {
+function estimateCost(
+  inputTokens: number,
+  outputTokens: number,
+  inputCostPerMillion: number,
+  outputCostPerMillion: number,
+): number {
   return (
-    (inputTokens / 1_000_000) * config.inputCostPerMillion +
-    (outputTokens / 1_000_000) * config.outputCostPerMillion
+    (inputTokens / 1_000_000) * inputCostPerMillion +
+    (outputTokens / 1_000_000) * outputCostPerMillion
   );
 }
 
@@ -59,7 +73,7 @@ function fallbackSummary(post: RankedPost, article: LinkedArticle | undefined, c
     summary,
     whyItMatters,
     cost: {
-      model: `${config.openRouterModel}:fallback`,
+      model: `${config.openRouterSummaryModel}:fallback`,
       inputTokens,
       outputTokens,
       estimatedUsd: 0,
@@ -68,7 +82,35 @@ function fallbackSummary(post: RankedPost, article: LinkedArticle | undefined, c
   };
 }
 
-function extractJson(content: string): { title?: string; summary?: string; whyItMatters?: string } | undefined {
+function fallbackSynthesis(items: DigestItem[], config: DigestConfig): DailySynthesis {
+  const topTopics = Array.from(new Set(items.flatMap((item) => item.matchedTopics))).slice(0, 3);
+  const themes = topTopics.length > 0 ? topTopics : items.slice(0, 3).map((item) => item.title);
+  const contradictions =
+    items.length > 1
+      ? ["High engagement does not always mean broad consensus; compare saves, quotes, and replies before acting."]
+      : ["Not enough items to identify meaningful tensions today."];
+  const whyItMatters =
+    items.length > 0
+      ? "Today's strongest X signals point to topics worth tracking, with source links and costs preserved for review."
+      : "No ranked items were available for today's synthesis.";
+  const inputText = items.map((item) => `${item.title}\n${item.summary}\n${item.whyItMatters}`).join("\n\n");
+  const outputText = [...themes, ...contradictions, whyItMatters].join("\n");
+
+  return {
+    themes,
+    contradictions,
+    whyItMatters,
+    cost: {
+      model: `${config.openRouterSynthesisModel}:fallback`,
+      inputTokens: estimateTokens(inputText || "empty digest"),
+      outputTokens: estimateTokens(outputText),
+      estimatedUsd: 0,
+      usedFallback: true,
+    },
+  };
+}
+
+function extractJson(content: string): OpenRouterJson | undefined {
   const cleaned = content
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
@@ -76,7 +118,7 @@ function extractJson(content: string): { title?: string; summary?: string; whyIt
     .trim();
 
   try {
-    return JSON.parse(cleaned) as { title?: string; summary?: string; whyItMatters?: string };
+    return JSON.parse(cleaned) as OpenRouterJson;
   } catch {
     const start = cleaned.indexOf("{");
     const end = cleaned.lastIndexOf("}");
@@ -85,15 +127,22 @@ function extractJson(content: string): { title?: string; summary?: string; whyIt
     }
 
     try {
-      return JSON.parse(cleaned.slice(start, end + 1)) as {
-        title?: string;
-        summary?: string;
-        whyItMatters?: string;
-      };
+      return JSON.parse(cleaned.slice(start, end + 1)) as OpenRouterJson;
     } catch {
       return undefined;
     }
   }
+}
+
+function stringValue(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() : undefined;
+}
+
+function stringList(value: unknown, fallback: string[], limit: number): string[] {
+  const list = Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
+    : [];
+  return (list.length > 0 ? list : fallback).slice(0, limit);
 }
 
 export async function summarizeItem(
@@ -127,7 +176,7 @@ export async function summarizeItem(
       "X-OpenRouter-Title": config.openRouterAppName,
     },
     body: JSON.stringify({
-      model: config.openRouterModel,
+      model: config.openRouterSummaryModel,
       messages: [
         {
           role: "system",
@@ -152,9 +201,9 @@ export async function summarizeItem(
   const content = data.choices?.[0]?.message?.content || "";
   const parsed = extractJson(content);
   const fallback = fallbackSummary(post, article, config);
-  const title = parsed?.title?.trim() || fallback.title;
-  const summary = parsed?.summary?.trim() || compactText(content, 220) || fallback.summary;
-  const whyItMatters = parsed?.whyItMatters?.trim() || fallback.whyItMatters;
+  const title = stringValue(parsed?.title) || fallback.title;
+  const summary = stringValue(parsed?.summary) || compactText(content, 220) || fallback.summary;
+  const whyItMatters = stringValue(parsed?.whyItMatters) || fallback.whyItMatters;
   const inputTokens = data.usage?.prompt_tokens ?? estimateTokens(prompt);
   const outputTokens = data.usage?.completion_tokens ?? estimateTokens(content);
 
@@ -163,10 +212,93 @@ export async function summarizeItem(
     summary,
     whyItMatters,
     cost: {
-      model: config.openRouterModel,
+      model: config.openRouterSummaryModel,
       inputTokens,
       outputTokens,
-      estimatedUsd: estimateCost(config, inputTokens, outputTokens),
+      estimatedUsd:
+        data.usage?.cost ??
+        estimateCost(inputTokens, outputTokens, config.summaryInputCostPerMillion, config.summaryOutputCostPerMillion),
+      usedFallback: false,
+    },
+  };
+}
+
+export async function summarizeDigest(items: DigestItem[], config: DigestConfig): Promise<DailySynthesis> {
+  const fallback = fallbackSynthesis(items, config);
+
+  if (!config.openRouterApiKey || items.length === 0) {
+    return fallback;
+  }
+
+  const digestText = items
+    .map((item) =>
+      [
+        `Rank: ${item.rank}`,
+        `Title: ${item.title}`,
+        `Author: @${item.author.username}`,
+        `Score: ${item.score.toFixed(3)}`,
+        `Metrics: ${JSON.stringify(item.metrics)}`,
+        `Topics: ${item.matchedTopics.join(", ") || "none"}`,
+        `Summary: ${item.summary}`,
+        `Why it matters: ${item.whyItMatters}`,
+        `X URL: ${item.xUrl}`,
+      ].join("\n"),
+    )
+    .join("\n\n");
+  const prompt = compactText(digestText, 16_000);
+
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.openRouterApiKey}`,
+      "Content-Type": "application/json",
+      ...(config.openRouterSiteUrl ? { "HTTP-Referer": config.openRouterSiteUrl } : {}),
+      "X-OpenRouter-Title": config.openRouterAppName,
+    },
+    body: JSON.stringify({
+      model: config.openRouterSynthesisModel,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You synthesize a daily X intelligence brief. Return strict JSON with keys themes, contradictions, whyItMatters. Use 3 short themes, 1-3 tensions or contradictions, and one concise paragraph.",
+        },
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      temperature: 0.2,
+      max_tokens: 520,
+    }),
+  });
+
+  if (!response.ok) {
+    return fallback;
+  }
+
+  const data = (await response.json()) as OpenRouterResponse;
+  const content = data.choices?.[0]?.message?.content || "";
+  const parsed = extractJson(content);
+  const inputTokens = data.usage?.prompt_tokens ?? estimateTokens(prompt);
+  const outputTokens = data.usage?.completion_tokens ?? estimateTokens(content);
+
+  return {
+    themes: stringList(parsed?.themes, fallback.themes, 3),
+    contradictions: stringList(parsed?.contradictions, fallback.contradictions, 3),
+    whyItMatters: stringValue(parsed?.whyItMatters) || fallback.whyItMatters,
+    cost: {
+      model: config.openRouterSynthesisModel,
+      inputTokens,
+      outputTokens,
+      estimatedUsd:
+        data.usage?.cost ??
+        estimateCost(
+          inputTokens,
+          outputTokens,
+          config.synthesisInputCostPerMillion,
+          config.synthesisOutputCostPerMillion,
+        ),
       usedFallback: false,
     },
   };
