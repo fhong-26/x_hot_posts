@@ -1,4 +1,4 @@
-import { Activity, Clock, Coins, ExternalLink, LinkIcon, Search, Users } from "lucide-react";
+import { Activity, Clock, Coins, ExternalLink, LinkIcon, Search, Sparkles, Users } from "lucide-react";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -57,6 +57,9 @@ export default async function Home() {
     );
   }
 
+  const summaryModel = digest.config.summaryModel ?? digest.config.model ?? "unknown model";
+  const synthesisModel = digest.config.synthesisModel ?? "none";
+
   return (
     <main className="page">
       <header className="topbar">
@@ -67,7 +70,8 @@ export default async function Home() {
         <div className="statusPills">
           <span>{digest.timezone}</span>
           <span>{digest.config.demoMode ? "Demo data" : "Live X data"}</span>
-          <span>{digest.config.model}</span>
+          <span>Summary: {summaryModel}</span>
+          <span>Synthesis: {synthesisModel}</span>
         </div>
       </header>
 
@@ -103,6 +107,40 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {digest.synthesis ? (
+        <section className="synthesisPanel" aria-label="Daily synthesis">
+          <div className="synthesisHeader">
+            <div>
+              <p className="eyebrow">Today&apos;s Synthesis</p>
+              <h2>
+                <Sparkles aria-hidden="true" size={20} />
+                Themes, Tensions, and Why It Matters
+              </h2>
+            </div>
+            <span className="costChip">{formatUsd(digest.synthesis.cost.estimatedUsd)}</span>
+          </div>
+          <p>{digest.synthesis.whyItMatters}</p>
+          <div className="synthesisColumns">
+            <div>
+              <h3>Themes</h3>
+              <div className="tagRow">
+                {digest.synthesis.themes.map((theme) => (
+                  <span key={theme}>{theme}</span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h3>Tensions</h3>
+              <ul>
+                {digest.synthesis.contradictions.map((contradiction) => (
+                  <li key={contradiction}>{contradiction}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="contentLayout">
         <div className="itemsList">

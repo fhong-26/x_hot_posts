@@ -117,6 +117,67 @@ h1 {
   line-height: 1.2;
 }
 
+.synthesisPanel {
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+  padding: 20px;
+}
+
+.synthesisHeader {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.synthesisPanel h2 {
+  align-items: center;
+  display: flex;
+  font-size: 22px;
+  gap: 8px;
+  letter-spacing: 0;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.synthesisPanel h2 svg {
+  color: var(--green);
+  flex: 0 0 auto;
+}
+
+.synthesisPanel p {
+  color: #3a3732;
+  font-size: 17px;
+  line-height: 1.55;
+  margin: 16px 0;
+}
+
+.synthesisColumns {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.synthesisColumns h3 {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+
+.synthesisColumns ul {
+  color: #3a3732;
+  display: grid;
+  gap: 8px;
+  line-height: 1.45;
+  margin: 0;
+  padding-left: 18px;
+}
+
 .contentLayout {
   align-items: start;
   display: grid;
@@ -305,7 +366,8 @@ h1 {
   }
 
   .summaryGrid,
-  .contentLayout {
+  .contentLayout,
+  .synthesisColumns {
     grid-template-columns: 1fr;
   }
 

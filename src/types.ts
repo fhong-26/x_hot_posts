@@ -20,11 +20,14 @@ export type DigestConfig = {
   outputDir: string;
   xBearerToken?: string;
   openRouterApiKey?: string;
-  openRouterModel: string;
+  openRouterSummaryModel: string;
+  openRouterSynthesisModel: string;
   openRouterSiteUrl?: string;
   openRouterAppName: string;
-  inputCostPerMillion: number;
-  outputCostPerMillion: number;
+  summaryInputCostPerMillion: number;
+  summaryOutputCostPerMillion: number;
+  synthesisInputCostPerMillion: number;
+  synthesisOutputCostPerMillion: number;
 };
 
 export type SourceLink = {
@@ -121,8 +124,16 @@ export type DigestItem = {
   cost: ItemCost;
 };
 
+export type DailySynthesis = {
+  themes: string[];
+  contradictions: string[];
+  whyItMatters: string;
+  cost: ItemCost;
+};
+
 export type DigestCosts = {
   total: ItemCost;
+  synthesis?: ItemCost;
   perItem: Array<{
     id: string;
     title: string;
@@ -148,8 +159,11 @@ export type Digest = {
     topics: string[];
     handles: string[];
     language: string;
-    model: string;
+    model?: string;
+    summaryModel: string;
+    synthesisModel: string;
   };
+  synthesis?: DailySynthesis;
   items: DigestItem[];
   trace: DigestTrace;
   costs: DigestCosts;

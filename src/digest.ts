@@ -4,7 +4,7 @@ import path from "node:path";
 import { fetchLinkedArticle } from "./articles";
 import { loadConfig } from "./config";
 import { getDemoArticle, getDemoPosts } from "./demo-data";
-import { summarizeItem } from "./openrouter";
+import { summarizeDigest, summarizeItem } from "./openrouter";
 import { rankPosts } from "./ranking";
 import type {
   ArticleFetchTrace,
@@ -31,9 +31,11 @@ function getDateInTimezone(date: Date, timezone: string): string {
   return `${year}-${month}-${day}`;
 }
 
-function totalCost(costs: ItemCost[], model: string): ItemCost {
+function totalCost(costs: ItemCost[]): ItemCost {
+  const models = Array.from(new Set(costs.map((cost) => cost.model)));
+
   return {
-    model,
+    model: models.join(" + ") || "none",
     inputTokens: costs.reduce((sum, cost) => sum + cost.inputTokens, 0),
     outputTokens: costs.reduce((sum, cost) => sum + cost.outputTokens, 0),
     estimatedUsd: costs.reduce((sum, cost) => sum + cost.estimatedUsd, 0),
@@ -119,7 +121,8 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
     items.push(item);
   }
 
-  const costs = items.map((item) => item.cost);
+  const synthesis = await summarizeDigest(items, config);
+  const costs = [...items.map((item) => item.cost), synthesis.cost];
   const digest: Digest = {
     schemaVersion: 1,
     generatedAt: generatedAt.toISOString(),
@@ -131,8 +134,10 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
       topics: config.topics,
       handles: config.handles,
       language: config.language,
-      model: config.openRouterModel,
+      summaryModel: config.openRouterSummaryModel,
+      synthesisModel: config.openRouterSynthesisModel,
     },
+    synthesis,
     items,
     trace: {
       searchedTopics: config.topics,
@@ -141,7 +146,8 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
       articleFetches,
     },
     costs: {
-      total: totalCost(costs, config.openRouterModel),
+      total: totalCost(costs),
+      synthesis: synthesis.cost,
       perItem: items.map((item) => ({
         id: item.id,
         title: item.title,
