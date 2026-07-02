@@ -28,6 +28,15 @@ export type DigestConfig = {
   summaryOutputCostPerMillion: number;
   synthesisInputCostPerMillion: number;
   synthesisOutputCostPerMillion: number;
+  emailEnabled: boolean;
+  emailFrom?: string;
+  emailTo: string[];
+  emailSubjectPrefix: string;
+  smtpHost?: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser?: string;
+  smtpPassword?: string;
 };
 
 export type SourceLink = {
@@ -61,6 +70,7 @@ export type SearchTrace = {
   label: string;
   query: string;
   url: string;
+  readableUrl: string;
   resultCount: number;
 };
 

@@ -15,6 +15,7 @@ The first version focuses on a single-user local workflow:
 - Summarize each ranked item with a cheap OpenRouter model, then use GLM 5.2 only for final daily synthesis.
 - Store traceable digest JSON under `data/digests/`.
 - Display the latest digest in a web UI with cost and search trace visibility.
+- Optionally send the generated digest by SMTP email.
 
 ## Three-Stage Feature Plan
 
@@ -32,7 +33,7 @@ Goal: prove the end-to-end daily brief loop.
 - Daily JSON output.
 - Web UI for the latest digest.
 - Demo mode with mock posts and no required secrets.
-- GitHub Actions schedule template for `09:00 Europe/Paris`.
+- GitHub Actions schedule template for every third day at `09:00 Europe/Paris`.
 
 Time: 3-5 days.
 
@@ -100,6 +101,18 @@ The generated digest includes:
 - `costs.perItem`
 
 The UI surfaces the same information so the recommendation process is inspectable.
+
+Readable X search links are shown first in the UI. The raw X API URLs remain available in collapsed "API trace" details for debugging.
+
+## Default Source Pack
+
+The default source pack is tuned for a lower-cost personal digest:
+
+- Topics: `open source`, `Anthropic`, `harness engineering`, `loop engineering`
+- Active people: `@karpathy`, `@claudeai`, `@AnthropicAI`, `@bcherny`, `@simonw`
+- Optional people to try later: `@DarioAmodei`, `@AndrewYNg`, `@lennysan`, `@claude_code`
+
+Each extra person adds another X search. With `DIGEST_MAX_RESULTS_PER_QUERY=10`, each additional person can return up to 10 more posts.
 
 ## Model Routing
 
@@ -179,11 +192,47 @@ npm run typecheck        # Run TypeScript checks
 npm run digest:generate  # Generate today's digest JSON
 ```
 
+## Email Delivery
+
+Email is off by default. When enabled, `npm run digest:generate` sends the same digest after writing JSON files.
+
+Local `.env` example:
+
+```bash
+EMAIL_ENABLED=true
+EMAIL_FROM="X Daily Hot Posts <digest@example.com>"
+EMAIL_TO=you@example.com
+EMAIL_SUBJECT_PREFIX=X Daily Hot Posts
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your_smtp_user
+SMTP_PASSWORD=your_smtp_password
+```
+
+Use any SMTP provider you already trust, such as Resend SMTP, Postmark SMTP, SendGrid SMTP, or a Gmail app password. Keep SMTP credentials in `.env` locally and in GitHub Actions secrets for scheduled runs.
+
 ## Scheduled Runs
 
-The repository includes `.github/workflows/daily-digest.yml`, configured for `09:00 Europe/Paris`.
+The repository includes `.github/workflows/daily-digest.yml`, configured for every third day at `09:00 Europe/Paris`.
+
+The cron expression is `0 9 */3 * *`, which runs on day-of-month steps. That keeps the average cadence near every three days, but month boundaries can make one interval shorter or longer.
 
 The workflow uploads the generated digest as an artifact. It does not commit daily digest output back into the repository, because real topics, people, and fetched content may be personal even when the source posts are public.
+
+For scheduled email, set these GitHub repository variables:
+
+- `EMAIL_ENABLED=true`
+- `EMAIL_FROM`
+- `EMAIL_TO`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+
+Set these GitHub repository secrets:
+
+- `SMTP_USER`
+- `SMTP_PASSWORD`
 
 ## Current Status
 
