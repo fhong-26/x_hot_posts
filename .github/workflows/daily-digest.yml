@@ -1,0 +1,43 @@
+name: Daily X Digest
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * *"
+      timezone: "Europe/Paris"
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate digest
+        run: npm run digest:generate
+        env:
+          DIGEST_DEMO_MODE: ${{ vars.DIGEST_DEMO_MODE || 'false' }}
+          DIGEST_TIMEZONE: ${{ vars.DIGEST_TIMEZONE || 'Europe/Paris' }}
+          DIGEST_ITEM_COUNT: ${{ vars.DIGEST_ITEM_COUNT || '8' }}
+          DIGEST_TOPICS: ${{ vars.DIGEST_TOPICS }}
+          DIGEST_HANDLES: ${{ vars.DIGEST_HANDLES }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'z-ai/glm-5.2' }}
+          OPENROUTER_SITE_URL: ${{ vars.OPENROUTER_SITE_URL }}
+          OPENROUTER_APP_NAME: ${{ vars.OPENROUTER_APP_NAME || 'X Daily Hot Posts' }}
+
+      - name: Upload digest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-x-digest
+          path: data/digests/

@@ -1,0 +1,156 @@
+export type PublicMetrics = {
+  retweet_count?: number;
+  reply_count?: number;
+  like_count?: number;
+  quote_count?: number;
+  bookmark_count?: number;
+  impression_count?: number;
+};
+
+export type DigestConfig = {
+  demoMode: boolean;
+  timezone: string;
+  itemCount: number;
+  topics: string[];
+  handles: string[];
+  language: string;
+  maxResultsPerQuery: number;
+  minLikes: number;
+  fetchArticles: boolean;
+  outputDir: string;
+  xBearerToken?: string;
+  openRouterApiKey?: string;
+  openRouterModel: string;
+  openRouterSiteUrl?: string;
+  openRouterAppName: string;
+  inputCostPerMillion: number;
+  outputCostPerMillion: number;
+};
+
+export type SourceLink = {
+  url: string;
+  expandedUrl: string;
+  displayUrl?: string;
+  title?: string;
+  description?: string;
+};
+
+export type SourceAuthor = {
+  id: string;
+  username: string;
+  name: string;
+};
+
+export type SourcePost = {
+  id: string;
+  text: string;
+  createdAt: string;
+  author: SourceAuthor;
+  metrics: PublicMetrics;
+  xUrl: string;
+  links: SourceLink[];
+  matchedQueryLabels: string[];
+  matchedTopics: string[];
+  sourceSearchUrls: string[];
+};
+
+export type SearchTrace = {
+  label: string;
+  query: string;
+  url: string;
+  resultCount: number;
+};
+
+export type CollectionResult = {
+  posts: SourcePost[];
+  searchQueries: SearchTrace[];
+};
+
+export type ArticleFetchTrace = {
+  url: string;
+  status: "fetched" | "skipped" | "failed";
+  title?: string;
+  charCount: number;
+  error?: string;
+};
+
+export type LinkedArticle = ArticleFetchTrace & {
+  excerpt?: string;
+  text?: string;
+};
+
+export type ScoreBreakdown = {
+  weightedEngagement: number;
+  recencyDecay: number;
+  ageHours: number;
+  metrics: Required<PublicMetrics>;
+};
+
+export type RankedPost = SourcePost & {
+  score: number;
+  scoreBreakdown: ScoreBreakdown;
+};
+
+export type ItemCost = {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedUsd: number;
+  usedFallback: boolean;
+};
+
+export type DigestItem = {
+  rank: number;
+  id: string;
+  title: string;
+  summary: string;
+  whyItMatters: string;
+  author: SourceAuthor;
+  createdAt: string;
+  xUrl: string;
+  articleUrl?: string;
+  articleTitle?: string;
+  postText: string;
+  score: number;
+  scoreBreakdown: ScoreBreakdown;
+  metrics: Required<PublicMetrics>;
+  matchedTopics: string[];
+  matchedQueryLabels: string[];
+  sourceSearchUrls: string[];
+  articleFetch?: ArticleFetchTrace;
+  cost: ItemCost;
+};
+
+export type DigestCosts = {
+  total: ItemCost;
+  perItem: Array<{
+    id: string;
+    title: string;
+    cost: ItemCost;
+  }>;
+};
+
+export type DigestTrace = {
+  searchedTopics: string[];
+  searchedPeople: string[];
+  searchQueries: SearchTrace[];
+  articleFetches: ArticleFetchTrace[];
+};
+
+export type Digest = {
+  schemaVersion: 1;
+  generatedAt: string;
+  digestDate: string;
+  timezone: string;
+  config: {
+    demoMode: boolean;
+    itemCount: number;
+    topics: string[];
+    handles: string[];
+    language: string;
+    model: string;
+  };
+  items: DigestItem[];
+  trace: DigestTrace;
+  costs: DigestCosts;
+};

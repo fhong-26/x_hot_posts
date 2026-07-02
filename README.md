@@ -1,0 +1,163 @@
+# X Daily Hot Posts
+
+An open-source daily X intelligence brief for the people and topics you care about. It searches X, ranks hot posts and linked articles, summarizes them with an LLM, and shows exactly what was searched and what the run cost.
+
+The project is designed as a portfolio-grade building block: transparent, demoable without secrets, and small enough to understand.
+
+## First Version
+
+The first version focuses on a single-user local workflow:
+
+- Configure topics, tracked people, result count, timezone, and model through environment variables.
+- Run a daily digest generator with real X API credentials or demo data.
+- Rank posts with an explainable popularity score.
+- Fetch linked article text when available.
+- Summarize each ranked item with OpenRouter/GLM 5.2, or fall back to deterministic demo summaries without secrets.
+- Store traceable digest JSON under `data/digests/`.
+- Display the latest digest in a web UI with cost and search trace visibility.
+
+## Three-Stage Feature Plan
+
+### Stage 1: MVP
+
+Goal: prove the end-to-end daily brief loop.
+
+- Single-user configuration through `.env`.
+- Topic and people inputs.
+- X recent search collection.
+- Direct X API calls for the first runtime path. These are the same endpoint family exposed through X MCP; an official MCP client adapter is planned for Stage 2.
+- Popularity ranking.
+- Article extraction for linked URLs.
+- OpenRouter summary generation.
+- Daily JSON output.
+- Web UI for the latest digest.
+- Demo mode with mock posts and no required secrets.
+- GitHub Actions schedule template for `09:00 Europe/Paris`.
+
+Time: 3-5 days.
+
+Cost: very low. The app estimates OpenRouter cost per run and per item. X API usage depends on the user's X developer access.
+
+Performance: good for one user and tens of daily results.
+
+### Stage 2: Shine v1
+
+Goal: make the product feel smarter than a generic AI newsletter.
+
+- Explainable popularity score breakdown per item.
+- "Why this matters" and "what changed" summaries.
+- People/topic matrix view.
+- Feedback buttons: more like this, less like this, mute author, boost topic.
+- Better deduplication across posts linking the same article.
+- Daily trend comparison against previous digests.
+- Email delivery.
+- Search preview during onboarding.
+- Official X MCP adapter option beside direct X API calls.
+
+Time: 1-2 weeks after MVP.
+
+Cost: still low for a single user. Add budget controls, daily maximum tokens, and skipped-summary reporting.
+
+Performance: still simple, with better filtering before LLM calls to avoid wasting tokens.
+
+### Stage 3: Portfolio v2
+
+Goal: make it look and behave like a polished product.
+
+- Multi-user onboarding.
+- Persistent database.
+- OAuth and hosted deployment path.
+- Source packs for topics and people.
+- Public sample digest gallery.
+- Advanced trace inspector.
+- RSS/JSON feed output.
+- Multi-channel delivery: email, Slack, Discord, webhook.
+- Evaluation dashboard for ranking quality and summary quality.
+- MCP-first agent workflow for users who want natural-language setup.
+
+Time: 3-4 weeks after Shine v1.
+
+Cost: moderate and user-dependent. Add per-user daily cost limits, model selection, and monthly spend reports.
+
+Performance: multi-user ready if collection jobs, storage, and LLM calls are queued.
+
+## Cost Visibility And Traceability
+
+Every digest run should answer four questions:
+
+- What topics were searched?
+- Which people were searched?
+- Which X search URLs and linked article URLs were fetched?
+- How many estimated tokens and dollars did each recommendation use?
+
+The generated digest includes:
+
+- `trace.searchedTopics`
+- `trace.searchedPeople`
+- `trace.searchQueries`
+- `trace.articleFetches`
+- `costs.total`
+- `costs.perItem`
+
+The UI surfaces the same information so the recommendation process is inspectable.
+
+## Popularity Score
+
+The first ranking formula is intentionally transparent:
+
+```text
+weighted_engagement =
+  likes
+  + 2.0 * reposts
+  + 2.5 * quotes
+  + 1.5 * replies
+  + 3.0 * bookmarks
+  + 0.02 * impressions
+
+score = log1p(weighted_engagement) * recency_decay
+recency_decay = 1 / (1 + age_hours / 36)
+```
+
+The score favors posts that are actively spreading, saved, or discussed, while still giving newer posts a chance.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+npm run digest:generate
+npm run dev
+```
+
+Open the local URL printed by Next.js.
+
+By default, `DIGEST_DEMO_MODE=true`, so the app works without X or OpenRouter secrets.
+
+## Environment
+
+See [.env.example](./.env.example) for all supported values.
+
+Minimum real-run secrets:
+
+- `X_BEARER_TOKEN`
+- `OPENROUTER_API_KEY`
+
+## Scripts
+
+```bash
+npm run dev              # Start the web UI
+npm run build            # Build the web app
+npm run lint             # Run Next.js linting
+npm run typecheck        # Run TypeScript checks
+npm run digest:generate  # Generate today's digest JSON
+```
+
+## Scheduled Runs
+
+The repository includes `.github/workflows/daily-digest.yml`, configured for `09:00 Europe/Paris`.
+
+The workflow uploads the generated digest as an artifact. It does not commit daily digest output back into the repository, because real topics, people, and fetched content may be personal even when the source posts are public.
+
+## Current Status
+
+This is the first implementation pass. The app is intentionally single-user and file-based so the core ranking, summarization, traceability, and UI are easy to review.

@@ -1,0 +1,210 @@
+import { Activity, Clock, Coins, ExternalLink, LinkIcon, Search, Users } from "lucide-react";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+import type { Digest, DigestItem } from "@/src/types";
+
+export const dynamic = "force-dynamic";
+
+async function readLatestDigest(): Promise<Digest | undefined> {
+  const candidates = [
+    path.join(process.cwd(), "data", "digests", "latest.json"),
+    path.join(process.cwd(), "public", "digests", "latest.json"),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      const body = await readFile(candidate, "utf8");
+      return JSON.parse(body) as Digest;
+    } catch {
+      // Try the next location.
+    }
+  }
+
+  return undefined;
+}
+
+function formatUsd(value: number): string {
+  return `$${value.toFixed(value > 0.01 ? 4 : 6)}`;
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("en", { notation: value >= 10_000 ? "compact" : "standard" }).format(value);
+}
+
+function metricLine(item: DigestItem): string {
+  const metrics = item.metrics;
+  return [
+    `${formatNumber(metrics.like_count)} likes`,
+    `${formatNumber(metrics.retweet_count)} reposts`,
+    `${formatNumber(metrics.quote_count)} quotes`,
+    `${formatNumber(metrics.bookmark_count)} saves`,
+  ].join(" · ");
+}
+
+export default async function Home() {
+  const digest = await readLatestDigest();
+
+  if (!digest) {
+    return (
+      <main className="page">
+        <section className="empty">
+          <p className="eyebrow">X Daily Hot Posts</p>
+          <h1>No digest yet</h1>
+          <p>Run `npm run digest:generate` to create the first local digest.</p>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="page">
+      <header className="topbar">
+        <div>
+          <p className="eyebrow">Daily X Signal Brief</p>
+          <h1>{digest.digestDate}</h1>
+        </div>
+        <div className="statusPills">
+          <span>{digest.timezone}</span>
+          <span>{digest.config.demoMode ? "Demo data" : "Live X data"}</span>
+          <span>{digest.config.model}</span>
+        </div>
+      </header>
+
+      <section className="summaryGrid" aria-label="Run summary">
+        <div className="metricPanel">
+          <Coins aria-hidden="true" />
+          <div>
+            <span>Estimated Cost</span>
+            <strong>{formatUsd(digest.costs.total.estimatedUsd)}</strong>
+          </div>
+        </div>
+        <div className="metricPanel">
+          <Activity aria-hidden="true" />
+          <div>
+            <span>Tokens</span>
+            <strong>
+              {formatNumber(digest.costs.total.inputTokens)} in / {formatNumber(digest.costs.total.outputTokens)} out
+            </strong>
+          </div>
+        </div>
+        <div className="metricPanel">
+          <Search aria-hidden="true" />
+          <div>
+            <span>Searches</span>
+            <strong>{digest.trace.searchQueries.length}</strong>
+          </div>
+        </div>
+        <div className="metricPanel">
+          <LinkIcon aria-hidden="true" />
+          <div>
+            <span>Article Fetches</span>
+            <strong>{digest.trace.articleFetches.length}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="contentLayout">
+        <div className="itemsList">
+          {digest.items.map((item) => (
+            <article className="digestItem" key={item.id}>
+              <div className="rank">#{item.rank}</div>
+              <div className="itemBody">
+                <div className="itemHeader">
+                  <div>
+                    <a className="itemTitle" href={item.xUrl} rel="noreferrer" target="_blank">
+                      {item.title}
+                      <ExternalLink aria-hidden="true" size={18} />
+                    </a>
+                    <p className="byline">
+                      @{item.author.username} · score {item.score.toFixed(2)} · {metricLine(item)}
+                    </p>
+                  </div>
+                  <span className="costChip">{formatUsd(item.cost.estimatedUsd)}</span>
+                </div>
+                <p className="summary">{item.summary}</p>
+                <p className="why">{item.whyItMatters}</p>
+                <div className="tagRow">
+                  {item.matchedQueryLabels.map((label) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
+                <div className="sourceBlock">
+                  <p>{item.postText}</p>
+                  {item.articleUrl ? (
+                    <a href={item.articleUrl} rel="noreferrer" target="_blank">
+                      {item.articleTitle || item.articleUrl}
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <aside className="tracePanel">
+          <section>
+            <h2>
+              <Users aria-hidden="true" size={18} />
+              People
+            </h2>
+            <div className="tagRow compact">
+              {digest.trace.searchedPeople.map((person) => (
+                <span key={person}>@{person}</span>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h2>
+              <Search aria-hidden="true" size={18} />
+              Topics
+            </h2>
+            <div className="tagRow compact">
+              {digest.trace.searchedTopics.map((topic) => (
+                <span key={topic}>{topic}</span>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h2>
+              <Clock aria-hidden="true" size={18} />
+              Searches
+            </h2>
+            <div className="traceList">
+              {digest.trace.searchQueries.map((query) => (
+                <a href={query.url} key={`${query.label}-${query.query}`} rel="noreferrer" target="_blank">
+                  <strong>{query.label}</strong>
+                  <span>{query.resultCount} results</span>
+                  <code>{query.url}</code>
+                </a>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h2>
+              <LinkIcon aria-hidden="true" size={18} />
+              Article URLs
+            </h2>
+            <div className="traceList">
+              {digest.trace.articleFetches.map((article, index) => (
+                <a
+                  href={article.url || "#"}
+                  key={`${article.url}-${index}`}
+                  rel="noreferrer"
+                  target={article.url ? "_blank" : undefined}
+                >
+                  <strong>{article.status}</strong>
+                  <span>{article.charCount} chars</span>
+                  <code>{article.url || article.error}</code>
+                </a>
+              ))}
+            </div>
+          </section>
+        </aside>
+      </section>
+    </main>
+  );
+}
