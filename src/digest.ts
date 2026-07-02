@@ -12,8 +12,10 @@ import type {
   Digest,
   DigestConfig,
   DigestItem,
+  DigestItemContentType,
   ItemCost,
   LinkedArticle,
+  RankedPost,
 } from "./types";
 import { buildSearchQueries, collectXPosts } from "./x-client";
 
@@ -42,6 +44,13 @@ function totalCost(costs: ItemCost[]): ItemCost {
     usedFallback: costs.every((cost) => cost.usedFallback),
   };
 }
+
+type DigestCandidate = {
+  post: RankedPost;
+  article: LinkedArticle;
+  articleTrace: ArticleFetchTrace;
+  contentType: DigestItemContentType;
+};
 
 function demoCollection(config: DigestConfig): CollectionResult {
   const posts = getDemoPosts(config);
@@ -77,37 +86,105 @@ async function fetchArticleForRankedPost(
   return fetchLinkedArticle(link);
 }
 
+function articleTrace(article: LinkedArticle): ArticleFetchTrace {
+  return {
+    url: article.url,
+    status: article.status,
+    title: article.title,
+    charCount: article.charCount,
+    error: article.error,
+  };
+}
+
+function classifyCandidate(article: LinkedArticle, config: DigestConfig): DigestItemContentType {
+  return article.status === "fetched" && article.charCount >= config.longArticleMinChars
+    ? "long_article"
+    : "short_post";
+}
+
+function authorKey(candidate: DigestCandidate): string {
+  return candidate.post.author.username.toLowerCase() || candidate.post.author.id;
+}
+
+function pickUniqueAuthors(
+  candidates: DigestCandidate[],
+  limit: number,
+  usedAuthors: Set<string>,
+): DigestCandidate[] {
+  const selected: DigestCandidate[] = [];
+
+  for (const candidate of candidates) {
+    const key = authorKey(candidate);
+    if (usedAuthors.has(key)) {
+      continue;
+    }
+
+    selected.push(candidate);
+    usedAuthors.add(key);
+
+    if (selected.length >= limit) {
+      break;
+    }
+  }
+
+  return selected;
+}
+
+function selectDigestCandidates(candidates: DigestCandidate[], config: DigestConfig): DigestCandidate[] {
+  const usedAuthors = new Set<string>();
+  const longArticles = candidates.filter((candidate) => candidate.contentType === "long_article");
+  const shortPosts = candidates.filter((candidate) => candidate.contentType === "short_post");
+
+  return [
+    ...pickUniqueAuthors(longArticles, config.longArticleCount, usedAuthors),
+    ...pickUniqueAuthors(shortPosts, config.shortPostCount, usedAuthors),
+  ];
+}
+
+function candidateLimit(config: DigestConfig): number {
+  return Math.max(config.itemCount * 5, config.itemCount);
+}
+
 export async function generateDigest(config: DigestConfig = loadConfig()): Promise<Digest> {
   const generatedAt = new Date();
   const collection = config.demoMode ? demoCollection(config) : await collectXPosts(config);
-  const ranked = rankPosts(collection.posts, config.itemCount, generatedAt);
+  const ranked = rankPosts(collection.posts, candidateLimit(config), generatedAt);
   const articleFetches: ArticleFetchTrace[] = [];
+  const candidates: DigestCandidate[] = [];
   const items: DigestItem[] = [];
 
   for (let index = 0; index < ranked.length; index += 1) {
     const post = ranked[index];
     const firstLink = post.links[0];
     const article = await fetchArticleForRankedPost(config, firstLink?.expandedUrl, firstLink);
-    articleFetches.push({
-      url: article.url,
-      status: article.status,
-      title: article.title,
-      charCount: article.charCount,
-      error: article.error,
+    const trace = articleTrace(article);
+    articleFetches.push(trace);
+    candidates.push({
+      post,
+      article,
+      articleTrace: trace,
+      contentType: classifyCandidate(article, config),
     });
+  }
 
-    const summary = await summarizeItem(post, article, config);
+  const selectedCandidates = selectDigestCandidates(candidates, config);
+
+  for (let index = 0; index < selectedCandidates.length; index += 1) {
+    const candidate = selectedCandidates[index];
+    const post = candidate.post;
+    const summary = await summarizeItem(post, candidate.article, config);
     const item: DigestItem = {
       rank: index + 1,
       id: post.id,
+      contentType: candidate.contentType,
       title: summary.title,
       summary: summary.summary,
       whyItMatters: summary.whyItMatters,
       author: post.author,
       createdAt: post.createdAt,
       xUrl: post.xUrl,
-      articleUrl: firstLink?.expandedUrl,
-      articleTitle: article.title,
+      articleUrl: post.links[0]?.expandedUrl,
+      articleTitle: candidate.article.title,
       postText: post.text,
       score: post.score,
       scoreBreakdown: post.scoreBreakdown,
@@ -115,7 +192,7 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
       matchedTopics: post.matchedTopics,
       matchedQueryLabels: post.matchedQueryLabels,
       sourceSearchUrls: post.sourceSearchUrls,
-      articleFetch: articleFetches.at(-1),
+      articleFetch: candidate.articleTrace,
       cost: summary.cost,
     };
 
@@ -125,13 +202,16 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
   const synthesis = await summarizeDigest(items, config);
   const costs = [...items.map((item) => item.cost), synthesis.cost];
   const digest: Digest = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: generatedAt.toISOString(),
     digestDate: getDateInTimezone(generatedAt, config.timezone),
     timezone: config.timezone,
     config: {
       demoMode: config.demoMode,
       itemCount: config.itemCount,
+      longArticleCount: config.longArticleCount,
+      shortPostCount: config.shortPostCount,
+      longArticleMinChars: config.longArticleMinChars,
       topics: config.topics,
       handles: config.handles,
       language: config.language,

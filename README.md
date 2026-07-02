@@ -8,10 +8,11 @@ The project is designed as a portfolio-grade building block: transparent, demoab
 
 The first version focuses on a single-user local workflow:
 
-- Configure topics, tracked people, result count, timezone, and model through environment variables.
+- Configure topics, tracked people, digest mix, timezone, and model through environment variables.
 - Run a daily digest generator with real X API credentials or demo data.
 - Rank posts with an explainable popularity score.
 - Fetch linked article text when available.
+- Select a diverse digest with different authors across every item.
 - Summarize each ranked item with a cheap OpenRouter model, then use GLM 5.2 only for final daily synthesis.
 - Store traceable digest JSON under `data/digests/`.
 - Display the latest digest in a web UI with cost and search trace visibility.
@@ -113,6 +114,32 @@ The default source pack is tuned for a lower-cost personal digest:
 - Optional people to try later: `@DarioAmodei`, `@AndrewYNg`, `@lennysan`, `@claude_code`
 
 Each extra person adds another X search. With `DIGEST_MAX_RESULTS_PER_QUERY=10`, each additional person can return up to 10 more posts.
+
+## Digest Selection
+
+The default digest mix is:
+
+- 2 long articles.
+- 4 short posts.
+- Unique authors across every selected item.
+
+Long articles are posts with a fetched linked article whose extracted text is at least `DIGEST_LONG_ARTICLE_MIN_CHARS`, currently `1500` characters by default. Short posts are all other selected X posts.
+
+Selection happens after ranking and article classification:
+
+1. Rank a candidate pool by popularity score.
+2. Fetch linked articles for candidates.
+3. Pick the highest-ranked long articles from different authors.
+4. Pick the highest-ranked short posts from different authors not already used.
+5. Summarize only the selected items.
+
+If there are not enough qualifying long articles or short posts, the digest returns fewer items rather than repeating an author.
+
+Relevant environment variables:
+
+- `DIGEST_LONG_ARTICLE_COUNT`
+- `DIGEST_SHORT_POST_COUNT`
+- `DIGEST_LONG_ARTICLE_MIN_CHARS`
 
 ## Model Routing
 

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 
+import { getItemContentTypeLabel } from "./content-type";
 import type { Digest, DigestConfig, DigestItem, SearchTrace } from "./types";
 
 export type EmailDeliveryResult =
@@ -30,7 +31,7 @@ function metricLine(item: DigestItem): string {
 
 function renderTextItem(item: DigestItem): string {
   return [
-    `${item.rank}. ${item.title}`,
+    `${item.rank}. [${getItemContentTypeLabel(item)}] ${item.title}`,
     `By @${item.author.username} | score ${item.score.toFixed(2)} | ${metricLine(item)}`,
     item.summary,
     item.whyItMatters,
@@ -81,7 +82,7 @@ function renderHtmlItem(item: DigestItem): string {
         ${item.rank}. <a href="${escapeHtml(item.xUrl)}" style="color:#255c99;text-decoration:none;">${escapeHtml(item.title)}</a>
       </h3>
       <p style="color:#68635f;font-size:13px;margin:0 0 12px;">
-        @${escapeHtml(item.author.username)} | score ${item.score.toFixed(2)} | ${escapeHtml(metricLine(item))}
+        ${escapeHtml(getItemContentTypeLabel(item))} | @${escapeHtml(item.author.username)} | score ${item.score.toFixed(2)} | ${escapeHtml(metricLine(item))}
       </p>
       <p style="color:#77726c;font-size:15px;line-height:1.55;margin:0 0 8px;">${escapeHtml(item.summary)}</p>
       <p style="border-left:3px solid #9a6a16;color:#302d29;line-height:1.5;margin:0 0 12px;padding-left:12px;">

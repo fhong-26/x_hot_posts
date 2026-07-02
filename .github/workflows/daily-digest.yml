@@ -27,7 +27,9 @@ jobs:
         env:
           DIGEST_DEMO_MODE: ${{ vars.DIGEST_DEMO_MODE || 'false' }}
           DIGEST_TIMEZONE: ${{ vars.DIGEST_TIMEZONE || 'Europe/Paris' }}
-          DIGEST_ITEM_COUNT: ${{ vars.DIGEST_ITEM_COUNT || '3' }}
+          DIGEST_LONG_ARTICLE_COUNT: ${{ vars.DIGEST_LONG_ARTICLE_COUNT || '2' }}
+          DIGEST_SHORT_POST_COUNT: ${{ vars.DIGEST_SHORT_POST_COUNT || '4' }}
+          DIGEST_LONG_ARTICLE_MIN_CHARS: ${{ vars.DIGEST_LONG_ARTICLE_MIN_CHARS || '1500' }}
           DIGEST_TOPICS: ${{ vars.DIGEST_TOPICS || 'open source;Anthropic;harness engineering;loop engineering' }}
           DIGEST_HANDLES: ${{ vars.DIGEST_HANDLES || 'karpathy,claudeai,AnthropicAI,bcherny,simonw' }}
           DIGEST_MAX_RESULTS_PER_QUERY: ${{ vars.DIGEST_MAX_RESULTS_PER_QUERY || '10' }}

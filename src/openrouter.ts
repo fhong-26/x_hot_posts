@@ -1,3 +1,4 @@
+import { getItemContentType } from "./content-type";
 import type { DailySynthesis, DigestConfig, DigestItem, ItemCost, LinkedArticle, RankedPost } from "./types";
 
 type SummaryResult = {
@@ -234,6 +235,7 @@ export async function summarizeDigest(items: DigestItem[], config: DigestConfig)
     .map((item) =>
       [
         `Rank: ${item.rank}`,
+        `Type: ${getItemContentType(item) === "long_article" ? "long article" : "short post"}`,
         `Title: ${item.title}`,
         `Author: @${item.author.username}`,
         `Score: ${item.score.toFixed(3)}`,

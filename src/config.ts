@@ -49,11 +49,19 @@ function normalizeHandles(handles: string[]): string[] {
 export function loadConfig(): DigestConfig {
   const topics = parseList(process.env.DIGEST_TOPICS, DEFAULT_TOPICS);
   const handles = normalizeHandles(parseList(process.env.DIGEST_HANDLES, DEFAULT_HANDLES));
+  const longArticleCount = Math.max(0, Math.floor(parseNumber(process.env.DIGEST_LONG_ARTICLE_COUNT, 2)));
+  const shortPostCount = Math.min(
+    5,
+    Math.max(3, Math.floor(parseNumber(process.env.DIGEST_SHORT_POST_COUNT, 4))),
+  );
 
   return {
     demoMode: parseBoolean(process.env.DIGEST_DEMO_MODE, true),
     timezone: process.env.DIGEST_TIMEZONE || "Europe/Paris",
-    itemCount: Math.max(1, Math.floor(parseNumber(process.env.DIGEST_ITEM_COUNT, 3))),
+    itemCount: Math.max(1, longArticleCount + shortPostCount),
+    longArticleCount,
+    shortPostCount,
+    longArticleMinChars: Math.max(1, Math.floor(parseNumber(process.env.DIGEST_LONG_ARTICLE_MIN_CHARS, 1500))),
     topics,
     handles,
     language: process.env.DIGEST_LANGUAGE || "en",
