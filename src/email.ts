@@ -59,7 +59,11 @@ function renderTextDigest(digest: Digest): string {
   return [
     `${digest.digestDate} X Digest`,
     `Timezone: ${digest.timezone}`,
-    `Estimated cost: ${formatUsd(digest.costs.total.estimatedUsd)}`,
+    `Estimated LLM cost: ${formatUsd(digest.costs.total.estimatedUsd)}`,
+    `Estimated X cost: ${formatUsd(digest.costs.xEstimate?.estimatedPostReadUsd ?? 0)}`,
+    digest.costs.xEstimate
+      ? `${digest.costs.xEstimate.uniqueReturnedPosts} unique posts from ${digest.costs.xEstimate.rawReturnedPosts} returned results. ${digest.costs.xEstimate.note}`
+      : undefined,
     "",
     synthesis,
     "",
@@ -124,8 +128,13 @@ function renderHtmlDigest(digest: Digest): string {
           </p>
           <h1 style="font-size:32px;line-height:1.1;margin:0 0 8px;">${escapeHtml(digest.digestDate)}</h1>
           <p style="color:#68635f;margin:0 0 16px;">
-            ${escapeHtml(digest.timezone)} | estimated cost ${formatUsd(digest.costs.total.estimatedUsd)}
+            ${escapeHtml(digest.timezone)} | LLM ${formatUsd(digest.costs.total.estimatedUsd)} | X estimate ${formatUsd(digest.costs.xEstimate?.estimatedPostReadUsd ?? 0)}
           </p>
+          ${
+            digest.costs.xEstimate
+              ? `<p style="color:#68635f;font-size:13px;line-height:1.45;margin:0 0 16px;">${digest.costs.xEstimate.uniqueReturnedPosts} unique posts from ${digest.costs.xEstimate.rawReturnedPosts} returned results. ${escapeHtml(digest.costs.xEstimate.note)}</p>`
+              : ""
+          }
           ${synthesis}
           <section>
             ${digest.items.map(renderHtmlItem).join("")}

@@ -90,8 +90,15 @@ export default async function Home() {
         <div className="metricPanel">
           <Coins aria-hidden="true" />
           <div>
-            <span>Estimated Cost</span>
+            <span>Estimated LLM Cost</span>
             <strong>{formatUsd(digest.costs.total.estimatedUsd)}</strong>
+          </div>
+        </div>
+        <div className="metricPanel">
+          <Coins aria-hidden="true" />
+          <div>
+            <span>Estimated X Cost</span>
+            <strong>{formatUsd(digest.costs.xEstimate?.estimatedPostReadUsd ?? 0)}</strong>
           </div>
         </div>
         <div className="metricPanel">
@@ -225,6 +232,28 @@ export default async function Home() {
               ))}
             </div>
           </section>
+
+          {digest.costs.xEstimate ? (
+            <section>
+              <h2>
+                <Coins aria-hidden="true" size={18} />
+                X Cost Estimate
+              </h2>
+              <div className="traceList">
+                <div className="costTraceItem">
+                  <strong>{formatUsd(digest.costs.xEstimate.estimatedPostReadUsd)}</strong>
+                  <span>
+                    {digest.costs.xEstimate.uniqueReturnedPosts} unique posts from{" "}
+                    {digest.costs.xEstimate.rawReturnedPosts} returned results
+                  </span>
+                  <code>
+                    {formatUsd(digest.costs.xEstimate.postReadUnitCostUsd)} per post read.{" "}
+                    {digest.costs.xEstimate.note}
+                  </code>
+                </div>
+              </div>
+            </section>
+          ) : null}
 
           <section>
             <h2>

@@ -10,6 +10,7 @@ const DEFAULT_TOPICS = [
 ];
 
 const DEFAULT_HANDLES = ["karpathy", "claudeai", "AnthropicAI", "bcherny", "simonw"];
+const X_RECENT_SEARCH_MAX_LOOKBACK_DAYS = 7;
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value.trim() === "") {
@@ -54,11 +55,21 @@ export function loadConfig(): DigestConfig {
     5,
     Math.max(3, Math.floor(parseNumber(process.env.DIGEST_SHORT_POST_COUNT, 4))),
   );
+  const digestRunEveryDays = Math.max(1, Math.floor(parseNumber(process.env.DIGEST_RUN_EVERY_DAYS, 3)));
+  const digestLookbackDays = Math.min(
+    X_RECENT_SEARCH_MAX_LOOKBACK_DAYS,
+    Math.max(
+      1,
+      Math.floor(parseNumber(process.env.DIGEST_LOOKBACK_DAYS, digestRunEveryDays * 2)),
+    ),
+  );
 
   return {
     demoMode: parseBoolean(process.env.DIGEST_DEMO_MODE, true),
     timezone: process.env.DIGEST_TIMEZONE || "Europe/Paris",
     itemCount: Math.max(1, longArticleCount + shortPostCount),
+    digestRunEveryDays,
+    digestLookbackDays,
     longArticleCount,
     shortPostCount,
     longArticleMinChars: Math.max(1, Math.floor(parseNumber(process.env.DIGEST_LONG_ARTICLE_MIN_CHARS, 1500))),
@@ -73,6 +84,7 @@ export function loadConfig(): DigestConfig {
     fetchArticles: parseBoolean(process.env.DIGEST_FETCH_ARTICLES, true),
     outputDir: process.env.DIGEST_OUTPUT_DIR || "data/digests",
     xBearerToken: process.env.X_BEARER_TOKEN || undefined,
+    xPostReadCostUsd: Math.max(0, parseNumber(process.env.X_POST_READ_COST_USD, 0.005)),
     openRouterApiKey: process.env.OPENROUTER_API_KEY || undefined,
     openRouterSummaryModel:
       process.env.OPENROUTER_SUMMARY_MODEL || process.env.OPENROUTER_MODEL || "google/gemini-2.5-flash-lite",

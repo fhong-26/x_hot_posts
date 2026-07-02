@@ -16,6 +16,7 @@ import type {
   ItemCost,
   LinkedArticle,
   RankedPost,
+  XCostEstimate,
 } from "./types";
 import { buildSearchQueries, collectXPosts } from "./x-client";
 
@@ -52,6 +53,28 @@ type DigestCandidate = {
   contentType: DigestItemContentType;
 };
 
+const STORY_STOPWORDS = new Set([
+  "about",
+  "again",
+  "after",
+  "also",
+  "available",
+  "from",
+  "globally",
+  "here",
+  "into",
+  "more",
+  "near",
+  "post",
+  "read",
+  "series",
+  "that",
+  "the",
+  "this",
+  "tomorrow",
+  "with",
+]);
+
 function demoCollection(config: DigestConfig): CollectionResult {
   const posts = getDemoPosts(config);
   const searchQueries = buildSearchQueries(config).map((query) => ({
@@ -62,7 +85,7 @@ function demoCollection(config: DigestConfig): CollectionResult {
     resultCount: posts.filter((post) => post.matchedQueryLabels.includes(query.label)).length,
   }));
 
-  return { posts, searchQueries };
+  return { posts, searchQueries, uniqueReturnedPostIds: Array.from(new Set(posts.map((post) => post.id))) };
 }
 
 async function fetchArticleForRankedPost(
@@ -106,20 +129,62 @@ function authorKey(candidate: DigestCandidate): string {
   return candidate.post.author.username.toLowerCase() || candidate.post.author.id;
 }
 
+function storyText(candidate: DigestCandidate): string {
+  return [
+    candidate.post.text,
+    candidate.article.title,
+    candidate.post.links[0]?.title,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function storyTokens(candidate: DigestCandidate): Set<string> {
+  const normalized = storyText(candidate)
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[^a-z0-9]+/g, " ");
+
+  return new Set(
+    normalized
+      .split(/\s+/)
+      .filter((token) => token.length >= 3 || /^\d+$/.test(token))
+      .filter((token) => !STORY_STOPWORDS.has(token)),
+  );
+}
+
+function hasDuplicateStory(selected: DigestCandidate[], candidate: DigestCandidate): boolean {
+  const candidateTokens = storyTokens(candidate);
+  if (candidateTokens.size === 0) {
+    return false;
+  }
+
+  return selected.some((existing) => {
+    const existingTokens = storyTokens(existing);
+    const overlap = Array.from(candidateTokens).filter((token) => existingTokens.has(token));
+    const unionSize = new Set([...candidateTokens, ...existingTokens]).size;
+    const overlapRatio = unionSize > 0 ? overlap.length / unionSize : 0;
+
+    return overlap.length >= 3 && overlapRatio >= 0.12;
+  });
+}
+
 function pickUniqueAuthors(
   candidates: DigestCandidate[],
   limit: number,
   usedAuthors: Set<string>,
+  selectedStories: DigestCandidate[],
 ): DigestCandidate[] {
   const selected: DigestCandidate[] = [];
 
   for (const candidate of candidates) {
     const key = authorKey(candidate);
-    if (usedAuthors.has(key)) {
+    if (usedAuthors.has(key) || hasDuplicateStory(selectedStories, candidate)) {
       continue;
     }
 
     selected.push(candidate);
+    selectedStories.push(candidate);
     usedAuthors.add(key);
 
     if (selected.length >= limit) {
@@ -132,17 +197,32 @@ function pickUniqueAuthors(
 
 function selectDigestCandidates(candidates: DigestCandidate[], config: DigestConfig): DigestCandidate[] {
   const usedAuthors = new Set<string>();
+  const selectedStories: DigestCandidate[] = [];
   const longArticles = candidates.filter((candidate) => candidate.contentType === "long_article");
   const shortPosts = candidates.filter((candidate) => candidate.contentType === "short_post");
 
   return [
-    ...pickUniqueAuthors(longArticles, config.longArticleCount, usedAuthors),
-    ...pickUniqueAuthors(shortPosts, config.shortPostCount, usedAuthors),
+    ...pickUniqueAuthors(longArticles, config.longArticleCount, usedAuthors, selectedStories),
+    ...pickUniqueAuthors(shortPosts, config.shortPostCount, usedAuthors, selectedStories),
   ];
 }
 
 function candidateLimit(config: DigestConfig): number {
   return Math.max(config.itemCount * 5, config.itemCount);
+}
+
+function estimateXCost(collection: CollectionResult, config: DigestConfig): XCostEstimate {
+  const rawReturnedPosts = collection.searchQueries.reduce((sum, query) => sum + query.resultCount, 0);
+  const uniqueReturnedPosts = collection.uniqueReturnedPostIds.length;
+
+  return {
+    label: "Estimated X API cost",
+    postReadUnitCostUsd: config.xPostReadCostUsd,
+    rawReturnedPosts,
+    uniqueReturnedPosts,
+    estimatedPostReadUsd: rawReturnedPosts * config.xPostReadCostUsd,
+    note: "Estimate only. Official usage and credit balance are tracked in X Developer Console.",
+  };
 }
 
 export async function generateDigest(config: DigestConfig = loadConfig()): Promise<Digest> {
@@ -200,15 +280,18 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
   }
 
   const synthesis = await summarizeDigest(items, config);
+  const xEstimate = estimateXCost(collection, config);
   const costs = [...items.map((item) => item.cost), synthesis.cost];
   const digest: Digest = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     generatedAt: generatedAt.toISOString(),
     digestDate: getDateInTimezone(generatedAt, config.timezone),
     timezone: config.timezone,
     config: {
       demoMode: config.demoMode,
       itemCount: config.itemCount,
+      digestRunEveryDays: config.digestRunEveryDays,
+      digestLookbackDays: config.digestLookbackDays,
       longArticleCount: config.longArticleCount,
       shortPostCount: config.shortPostCount,
       longArticleMinChars: config.longArticleMinChars,
@@ -229,6 +312,7 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
     costs: {
       total: totalCost(costs),
       synthesis: synthesis.cost,
+      xEstimate,
       perItem: items.map((item) => ({
         id: item.id,
         title: item.title,

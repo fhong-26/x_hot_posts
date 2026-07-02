@@ -334,7 +334,8 @@ h1 {
 }
 
 .traceList > a,
-.searchTraceItem {
+.searchTraceItem,
+.costTraceItem {
   background: #342d27;
   border: 1px solid #4b423a;
   border-radius: 8px;

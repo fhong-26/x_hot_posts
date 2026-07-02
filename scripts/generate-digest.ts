@@ -14,6 +14,7 @@ console.log(
     `Generated ${digest.items.length} digest items for ${digest.digestDate}.`,
     `Digest mix: ${longArticleCount} long articles, ${shortPostCount} posts.`,
     `Estimated LLM cost: $${digest.costs.total.estimatedUsd.toFixed(6)}.`,
+    `Estimated X cost: $${(digest.costs.xEstimate?.estimatedPostReadUsd ?? 0).toFixed(6)}.`,
     `Searches traced: ${digest.trace.searchQueries.length}.`,
     `Article fetches traced: ${digest.trace.articleFetches.length}.`,
     email.status === "sent"
