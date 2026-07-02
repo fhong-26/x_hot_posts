@@ -84,7 +84,7 @@ h1 {
 .summaryGrid {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   margin-bottom: 20px;
 }
 
@@ -241,6 +241,27 @@ h1 {
   color: var(--muted);
   font-size: 13px;
   margin: 8px 0 0;
+}
+
+.contentTypeChip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  margin-top: 12px;
+  padding: 7px 9px;
+}
+
+.contentTypeChip.long_article {
+  background: #e8f0ea;
+  color: #1f6e4e;
+}
+
+.contentTypeChip.short_post {
+  background: #edf0f5;
+  color: #255c99;
 }
 
 .summary {

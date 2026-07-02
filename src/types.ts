@@ -11,6 +11,9 @@ export type DigestConfig = {
   demoMode: boolean;
   timezone: string;
   itemCount: number;
+  longArticleCount: number;
+  shortPostCount: number;
+  longArticleMinChars: number;
   topics: string[];
   handles: string[];
   language: string;
@@ -112,9 +115,12 @@ export type ItemCost = {
   usedFallback: boolean;
 };
 
+export type DigestItemContentType = "long_article" | "short_post";
+
 export type DigestItem = {
   rank: number;
   id: string;
+  contentType?: DigestItemContentType;
   title: string;
   summary: string;
   whyItMatters: string;
@@ -159,13 +165,16 @@ export type DigestTrace = {
 };
 
 export type Digest = {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   generatedAt: string;
   digestDate: string;
   timezone: string;
   config: {
     demoMode: boolean;
     itemCount: number;
+    longArticleCount: number;
+    shortPostCount: number;
+    longArticleMinChars: number;
     topics: string[];
     handles: string[];
     language: string;

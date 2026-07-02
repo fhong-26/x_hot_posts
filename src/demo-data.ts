@@ -151,13 +151,23 @@ export function getDemoArticle(url: string | undefined): LinkedArticle {
     "It recommends collecting fewer but higher quality items, preserving source URLs, and treating cost as a product metric rather than an internal implementation detail.",
     "The strongest examples combine public engagement signals with user-defined topics so the final brief reflects both broad relevance and personal taste.",
   ].join(" ");
+  const isLongArticle = url.includes("agent-feedback") || url.includes("long-context");
+  const body = isLongArticle
+    ? [
+        text,
+        "The longer version walks through the workflow design, from noisy source collection to ranking, summarization, and human review.",
+        "It spends extra time on practical safeguards: source links stay visible, raw content is not redistributed, repeated authors are capped, and every recommendation carries enough context for a reader to decide whether to click through.",
+        "The article also compares several product choices, including shorter digest cadence, cheaper models for repetitive summaries, and stronger models for final synthesis.",
+        "A recurring lesson is that the digest should not simply mirror the loudest account. Diversity across authors gives the reader a broader view of what is happening in the topic space.",
+      ].join(" ").repeat(3)
+    : text;
 
   return {
     url,
     status: "fetched",
     title,
-    charCount: text.length,
-    excerpt: text.slice(0, 600),
-    text,
+    charCount: body.length,
+    excerpt: body.slice(0, 600),
+    text: body,
   };
 }

@@ -1,7 +1,8 @@
-import { Activity, Clock, Coins, ExternalLink, LinkIcon, Search, Sparkles, Users } from "lucide-react";
+import { Activity, Clock, Coins, ExternalLink, FileText, LinkIcon, Search, Sparkles, Users } from "lucide-react";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { getItemContentType, getItemContentTypeLabel } from "@/src/content-type";
 import type { Digest, DigestItem } from "@/src/types";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,14 @@ function metricLine(item: DigestItem): string {
   ].join(" · ");
 }
 
+function contentTypeLabel(item: DigestItem): string {
+  return getItemContentTypeLabel(item);
+}
+
+function contentTypeClass(item: DigestItem): string {
+  return getItemContentType(item) === "long_article" ? "long_article" : "short_post";
+}
+
 export default async function Home() {
   const digest = await readLatestDigest();
 
@@ -59,6 +68,8 @@ export default async function Home() {
 
   const summaryModel = digest.config.summaryModel ?? digest.config.model ?? "unknown model";
   const synthesisModel = digest.config.synthesisModel ?? "none";
+  const longArticleCount = digest.items.filter((item) => getItemContentType(item) === "long_article").length;
+  const shortPostCount = digest.items.length - longArticleCount;
 
   return (
     <main className="page">
@@ -97,6 +108,15 @@ export default async function Home() {
           <div>
             <span>Searches</span>
             <strong>{digest.trace.searchQueries.length}</strong>
+          </div>
+        </div>
+        <div className="metricPanel">
+          <FileText aria-hidden="true" />
+          <div>
+            <span>Digest Mix</span>
+            <strong>
+              {longArticleCount} long / {shortPostCount} posts
+            </strong>
           </div>
         </div>
         <div className="metricPanel">
@@ -160,6 +180,7 @@ export default async function Home() {
                   </div>
                   <span className="costChip">{formatUsd(item.cost.estimatedUsd)}</span>
                 </div>
+                <span className={`contentTypeChip ${contentTypeClass(item)}`}>{contentTypeLabel(item)}</span>
                 <p className="summary">{item.summary}</p>
                 <p className="why">{item.whyItMatters}</p>
                 <div className="tagRow">
