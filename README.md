@@ -91,6 +91,7 @@ Every digest run should answer four questions:
 - Which people were searched?
 - Which X search URLs and linked article URLs were fetched?
 - How many estimated tokens and dollars did each recommendation use?
+- How many X posts were returned, how many were unique after dedupe, and what the estimated X post-read cost was?
 
 The generated digest includes:
 
@@ -99,11 +100,14 @@ The generated digest includes:
 - `trace.searchQueries`
 - `trace.articleFetches`
 - `costs.total`
+- `costs.xEstimate`
 - `costs.perItem`
 
 The UI surfaces the same information so the recommendation process is inspectable.
 
 Readable X search links are shown first in the UI. The raw X API URLs remain available in collapsed "API trace" details for debugging.
+
+The X cost shown in the app is an estimate, not an official invoice. It uses `rawReturnedPosts * X_POST_READ_COST_USD`, defaulting to `$0.005` per post read, and also shows the unique returned post count so duplicate search results remain visible. Official usage, credit balance, deduplication, and final charges remain in X Developer Console.
 
 ## Default Source Pack
 
@@ -130,13 +134,18 @@ Selection happens after ranking and article classification:
 1. Rank a candidate pool by popularity score.
 2. Fetch linked articles for candidates.
 3. Pick the highest-ranked long articles from different authors.
-4. Pick the highest-ranked short posts from different authors not already used.
-5. Summarize only the selected items.
+4. Skip candidates that appear to cover the same story as an already-selected item.
+5. Pick the highest-ranked short posts from different authors not already used.
+6. Summarize only the selected items.
 
 If there are not enough qualifying long articles or short posts, the digest returns fewer items rather than repeating an author.
 
+The X search window defaults to `DIGEST_RUN_EVERY_DAYS * 2`, capped at 7 days because X recent search only supports the most recent 7 days. For example, a 3-day cadence searches the last 6 days, while a 7-day cadence searches the last 7 days. Set `DIGEST_LOOKBACK_DAYS` to override this explicitly within that limit.
+
 Relevant environment variables:
 
+- `DIGEST_RUN_EVERY_DAYS`
+- `DIGEST_LOOKBACK_DAYS`
 - `DIGEST_LONG_ARTICLE_COUNT`
 - `DIGEST_SHORT_POST_COUNT`
 - `DIGEST_LONG_ARTICLE_MIN_CHARS`
@@ -241,9 +250,15 @@ Use any SMTP provider you already trust, such as Resend SMTP, Postmark SMTP, Sen
 
 ## Scheduled Runs
 
-The repository includes `.github/workflows/daily-digest.yml`, configured for every third day at `09:00 Europe/Paris`.
+The repository includes `.github/workflows/daily-digest.yml`, configured to wake up daily at `09:00 Europe/Paris`.
 
-The cron expression is `0 9 */3 * *`, which runs on day-of-month steps. That keeps the average cadence near every three days, but month boundaries can make one interval shorter or longer.
+The actual digest cadence is controlled by the GitHub repository variable `DIGEST_RUN_EVERY_DAYS`, defaulting to `3`. The workflow checks the local date in `DIGEST_TIMEZONE` and skips generation unless the cadence matches. Manual workflow runs always generate a digest.
+
+Use a repository variable, not a secret:
+
+- `DIGEST_RUN_EVERY_DAYS=1` for daily.
+- `DIGEST_RUN_EVERY_DAYS=3` for every three days.
+- `DIGEST_RUN_EVERY_DAYS=7` for weekly-ish cadence.
 
 The workflow uploads the generated digest as an artifact. It does not commit daily digest output back into the repository, because real topics, people, and fetched content may be personal even when the source posts are public.
 

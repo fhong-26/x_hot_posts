@@ -11,6 +11,8 @@ export type DigestConfig = {
   demoMode: boolean;
   timezone: string;
   itemCount: number;
+  digestRunEveryDays: number;
+  digestLookbackDays: number;
   longArticleCount: number;
   shortPostCount: number;
   longArticleMinChars: number;
@@ -22,6 +24,7 @@ export type DigestConfig = {
   fetchArticles: boolean;
   outputDir: string;
   xBearerToken?: string;
+  xPostReadCostUsd: number;
   openRouterApiKey?: string;
   openRouterSummaryModel: string;
   openRouterSynthesisModel: string;
@@ -80,6 +83,7 @@ export type SearchTrace = {
 export type CollectionResult = {
   posts: SourcePost[];
   searchQueries: SearchTrace[];
+  uniqueReturnedPostIds: string[];
 };
 
 export type ArticleFetchTrace = {
@@ -150,11 +154,21 @@ export type DailySynthesis = {
 export type DigestCosts = {
   total: ItemCost;
   synthesis?: ItemCost;
+  xEstimate?: XCostEstimate;
   perItem: Array<{
     id: string;
     title: string;
     cost: ItemCost;
   }>;
+};
+
+export type XCostEstimate = {
+  label: string;
+  postReadUnitCostUsd: number;
+  rawReturnedPosts: number;
+  uniqueReturnedPosts: number;
+  estimatedPostReadUsd: number;
+  note: string;
 };
 
 export type DigestTrace = {
@@ -165,13 +179,15 @@ export type DigestTrace = {
 };
 
 export type Digest = {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   generatedAt: string;
   digestDate: string;
   timezone: string;
   config: {
     demoMode: boolean;
     itemCount: number;
+    digestRunEveryDays?: number;
+    digestLookbackDays?: number;
     longArticleCount: number;
     shortPostCount: number;
     longArticleMinChars: number;

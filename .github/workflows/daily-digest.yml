@@ -3,7 +3,7 @@ name: Daily X Digest
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 9 */3 * *"
+    - cron: "0 9 * * *"
       timezone: "Europe/Paris"
 
 jobs:
@@ -22,11 +22,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check digest cadence
+        id: cadence
+        env:
+          DIGEST_RUN_EVERY_DAYS: ${{ vars.DIGEST_RUN_EVERY_DAYS || '3' }}
+          DIGEST_TIMEZONE: ${{ vars.DIGEST_TIMEZONE || 'Europe/Paris' }}
+        run: |
+          node <<'NODE'
+          const { appendFileSync } = require("node:fs");
+
+          const everyDays = Math.max(1, Math.floor(Number(process.env.DIGEST_RUN_EVERY_DAYS || "3")));
+          const timezone = process.env.DIGEST_TIMEZONE || "Europe/Paris";
+          const parts = new Intl.DateTimeFormat("en", {
+            timeZone: timezone,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).formatToParts(new Date());
+          const part = (type) => parts.find((item) => item.type === type)?.value;
+          const today = `${part("year")}-${part("month")}-${part("day")}`;
+          const dayNumber = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000);
+          const isManualRun = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+          const shouldRun = isManualRun || dayNumber % everyDays === 0;
+
+          appendFileSync(process.env.GITHUB_OUTPUT, `should_run=${shouldRun}\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `today=${today}\n`);
+          console.log(
+            shouldRun
+              ? `Digest will run for ${today}. Manual run: ${isManualRun}. Cadence: every ${everyDays} day(s).`
+              : `Skipping digest for ${today}. Cadence: every ${everyDays} day(s).`,
+          );
+          NODE
+
       - name: Generate digest
+        if: steps.cadence.outputs.should_run == 'true'
         run: npm run digest:generate
         env:
           DIGEST_DEMO_MODE: ${{ vars.DIGEST_DEMO_MODE || 'false' }}
           DIGEST_TIMEZONE: ${{ vars.DIGEST_TIMEZONE || 'Europe/Paris' }}
+          DIGEST_RUN_EVERY_DAYS: ${{ vars.DIGEST_RUN_EVERY_DAYS || '3' }}
+          DIGEST_LOOKBACK_DAYS: ${{ vars.DIGEST_LOOKBACK_DAYS || '' }}
           DIGEST_LONG_ARTICLE_COUNT: ${{ vars.DIGEST_LONG_ARTICLE_COUNT || '2' }}
           DIGEST_SHORT_POST_COUNT: ${{ vars.DIGEST_SHORT_POST_COUNT || '4' }}
           DIGEST_LONG_ARTICLE_MIN_CHARS: ${{ vars.DIGEST_LONG_ARTICLE_MIN_CHARS || '1500' }}
@@ -35,6 +70,7 @@ jobs:
           DIGEST_MAX_RESULTS_PER_QUERY: ${{ vars.DIGEST_MAX_RESULTS_PER_QUERY || '10' }}
           DIGEST_MIN_LIKES: ${{ vars.DIGEST_MIN_LIKES || '20' }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          X_POST_READ_COST_USD: ${{ vars.X_POST_READ_COST_USD || '0.005' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_SUMMARY_MODEL: ${{ vars.OPENROUTER_SUMMARY_MODEL || 'google/gemini-2.5-flash-lite' }}
           OPENROUTER_SYNTHESIS_MODEL: ${{ vars.OPENROUTER_SYNTHESIS_MODEL || 'z-ai/glm-5.2' }}
@@ -51,6 +87,7 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
 
       - name: Upload digest artifact
+        if: steps.cadence.outputs.should_run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: daily-x-digest

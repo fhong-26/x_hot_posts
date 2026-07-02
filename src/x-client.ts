@@ -53,33 +53,42 @@ type BuiltQuery = {
   readableUrl: string;
 };
 
+function getLookbackStart(config: DigestConfig): Date {
+  return new Date(Date.now() - config.digestLookbackDays * 24 * 60 * 60 * 1000);
+}
+
 function quoteTerm(term: string): string {
   return /\s/.test(term) ? `"${term.replaceAll('"', '\\"')}"` : term;
 }
 
 export function buildSearchQueries(config: DigestConfig): BuiltQuery[] {
   const queries: BuiltQuery[] = [];
+  const startTime = getLookbackStart(config);
 
   for (const topic of config.topics) {
     const query = `${quoteTerm(topic)} lang:${config.language} -is:retweet`;
-    const url = buildRecentSearchUrl(query, config.maxResultsPerQuery);
-    const readableUrl = buildReadableSearchUrl(query);
+    const url = buildRecentSearchUrl(query, config.maxResultsPerQuery, startTime);
+    const readableUrl = buildReadableSearchUrl(query, startTime);
     queries.push({ label: `topic:${topic}`, topic, query, url, readableUrl });
   }
 
   for (const handle of config.handles) {
     const query = `from:${handle} lang:${config.language} -is:retweet`;
-    const url = buildRecentSearchUrl(query, config.maxResultsPerQuery);
-    const readableUrl = buildReadableSearchUrl(query);
+    const url = buildRecentSearchUrl(query, config.maxResultsPerQuery, startTime);
+    const readableUrl = buildReadableSearchUrl(query, startTime);
     queries.push({ label: `people:${handle}`, query, url, readableUrl });
   }
 
   return queries;
 }
 
-function buildReadableSearchUrl(query: string): string {
+function formatSearchDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function buildReadableSearchUrl(query: string, startTime: Date): string {
   const params = new URLSearchParams({
-    q: query,
+    q: `${query} since:${formatSearchDate(startTime)}`,
     src: "typed_query",
     f: "live",
   });
@@ -87,9 +96,10 @@ function buildReadableSearchUrl(query: string): string {
   return `https://x.com/search?${params.toString()}`;
 }
 
-function buildRecentSearchUrl(query: string, maxResults: number): string {
+function buildRecentSearchUrl(query: string, maxResults: number, startTime: Date): string {
   const params = new URLSearchParams({
     query,
+    start_time: startTime.toISOString().replace(/\.\d{3}Z$/, "Z"),
     max_results: String(maxResults),
     "tweet.fields": "created_at,author_id,public_metrics,entities,context_annotations",
     expansions: "author_id",
@@ -134,6 +144,7 @@ export async function collectXPosts(config: DigestConfig): Promise<CollectionRes
 
   const postsById = new Map<string, SourcePost>();
   const searchQueries: SearchTrace[] = [];
+  const returnedPostIds = new Set<string>();
 
   for (const builtQuery of buildSearchQueries(config)) {
     const response = await fetch(builtQuery.url, {
@@ -161,6 +172,7 @@ export async function collectXPosts(config: DigestConfig): Promise<CollectionRes
     });
 
     for (const rawPost of payload.data ?? []) {
+      returnedPostIds.add(rawPost.id);
       const metrics = rawPost.public_metrics ?? {};
       if ((metrics.like_count ?? 0) < config.minLikes) {
         continue;
@@ -188,5 +200,6 @@ export async function collectXPosts(config: DigestConfig): Promise<CollectionRes
   return {
     posts: Array.from(postsById.values()),
     searchQueries,
+    uniqueReturnedPostIds: Array.from(returnedPostIds),
   };
 }
