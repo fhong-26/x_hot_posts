@@ -29,6 +29,9 @@ type OpenRouterJson = {
   contradictions?: unknown;
 };
 
+const ITEM_SUMMARY_WORD_LIMIT = 52;
+const ITEM_SUMMARY_FALLBACK_CHAR_LIMIT = 286;
+
 function estimateTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
@@ -59,7 +62,7 @@ function compactText(text: string, limit: number): string {
 function fallbackSummary(post: RankedPost, article: LinkedArticle | undefined, config: DigestConfig): SummaryResult {
   const sourceText = article?.excerpt || post.text;
   const inputText = [post.text, article?.text ?? ""].join("\n");
-  const summary = compactText(sourceText, 220);
+  const summary = compactText(sourceText, ITEM_SUMMARY_FALLBACK_CHAR_LIMIT);
   const title = article?.title || post.links[0]?.title || `${post.author.name} on ${post.matchedTopics[0] || "X"}`;
   const metrics = post.scoreBreakdown.metrics;
   const whyItMatters = [
@@ -86,6 +89,10 @@ function fallbackSummary(post: RankedPost, article: LinkedArticle | undefined, c
 function fallbackSynthesis(items: DigestItem[], config: DigestConfig): DailySynthesis {
   const topTopics = Array.from(new Set(items.flatMap((item) => item.matchedTopics))).slice(0, 3);
   const themes = topTopics.length > 0 ? topTopics : items.slice(0, 3).map((item) => item.title);
+  const summary =
+    items.length > 0
+      ? `Across the chosen posts, the strongest signal is a cluster of high-engagement updates around ${themes.join(", ")}. Together they show where builders and researchers are focusing attention, with source links preserved so each item can be checked in context.`
+      : "No selected posts were available for a unified synthesis.";
   const contradictions =
     items.length > 1
       ? ["High engagement does not always mean broad consensus; compare saves, quotes, and replies before acting."]
@@ -95,9 +102,10 @@ function fallbackSynthesis(items: DigestItem[], config: DigestConfig): DailySynt
       ? "Today's strongest X signals point to topics worth tracking, with source links and costs preserved for review."
       : "No ranked items were available for today's synthesis.";
   const inputText = items.map((item) => `${item.title}\n${item.summary}\n${item.whyItMatters}`).join("\n\n");
-  const outputText = [...themes, ...contradictions, whyItMatters].join("\n");
+  const outputText = [summary, ...themes, ...contradictions, whyItMatters].join("\n");
 
   return {
+    summary,
     themes,
     contradictions,
     whyItMatters,
@@ -182,7 +190,7 @@ export async function summarizeItem(
         {
           role: "system",
           content:
-            "You write concise daily intelligence briefs. Return strict JSON with keys title, summary, whyItMatters. Keep summary under 40 words and whyItMatters under 45 words.",
+            `You write concise daily intelligence briefs. Return strict JSON with keys title, summary, whyItMatters. Keep summary under ${ITEM_SUMMARY_WORD_LIMIT} words and whyItMatters under 45 words.`,
         },
         {
           role: "user",
@@ -190,7 +198,7 @@ export async function summarizeItem(
         },
       ],
       temperature: 0.2,
-      max_tokens: 260,
+      max_tokens: 340,
     }),
   });
 
@@ -203,7 +211,7 @@ export async function summarizeItem(
   const parsed = extractJson(content);
   const fallback = fallbackSummary(post, article, config);
   const title = stringValue(parsed?.title) || fallback.title;
-  const summary = stringValue(parsed?.summary) || compactText(content, 220) || fallback.summary;
+  const summary = stringValue(parsed?.summary) || compactText(content, ITEM_SUMMARY_FALLBACK_CHAR_LIMIT) || fallback.summary;
   const whyItMatters = stringValue(parsed?.whyItMatters) || fallback.whyItMatters;
   const inputTokens = data.usage?.prompt_tokens ?? estimateTokens(prompt);
   const outputTokens = data.usage?.completion_tokens ?? estimateTokens(content);
@@ -263,7 +271,7 @@ export async function summarizeDigest(items: DigestItem[], config: DigestConfig)
         {
           role: "system",
           content:
-            "You synthesize a daily X intelligence brief. Return strict JSON with keys themes, contradictions, whyItMatters. Use 3 short themes, 1-3 tensions or contradictions, and one concise paragraph.",
+            "You synthesize a daily X intelligence brief. Return strict JSON with keys summary, themes, contradictions, whyItMatters. The summary must be one unified 70-100 word paragraph connecting all chosen posts; do not summarize items one by one. Use 3 short themes, 1-3 tensions or contradictions, and one concise whyItMatters paragraph.",
         },
         {
           role: "user",
@@ -271,7 +279,7 @@ export async function summarizeDigest(items: DigestItem[], config: DigestConfig)
         },
       ],
       temperature: 0.2,
-      max_tokens: 520,
+      max_tokens: 760,
     }),
   });
 
@@ -286,6 +294,7 @@ export async function summarizeDigest(items: DigestItem[], config: DigestConfig)
   const outputTokens = data.usage?.completion_tokens ?? estimateTokens(content);
 
   return {
+    summary: stringValue(parsed?.summary) || fallback.summary,
     themes: stringList(parsed?.themes, fallback.themes, 3),
     contradictions: stringList(parsed?.contradictions, fallback.contradictions, 3),
     whyItMatters: stringValue(parsed?.whyItMatters) || fallback.whyItMatters,

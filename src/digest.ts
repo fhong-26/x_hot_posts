@@ -283,7 +283,7 @@ export async function generateDigest(config: DigestConfig = loadConfig()): Promi
   const xEstimate = estimateXCost(collection, config);
   const costs = [...items.map((item) => item.cost), synthesis.cost];
   const digest: Digest = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     generatedAt: generatedAt.toISOString(),
     digestDate: getDateInTimezone(generatedAt, config.timezone),
     timezone: config.timezone,

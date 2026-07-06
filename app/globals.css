@@ -155,6 +155,12 @@ h1 {
   margin: 16px 0;
 }
 
+.synthesisPanel .synthesisWhy {
+  color: var(--muted);
+  font-size: 15px;
+  margin-top: -4px;
+}
+
 .synthesisColumns {
   display: grid;
   gap: 18px;
