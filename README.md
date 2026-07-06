@@ -141,7 +141,7 @@ Selection happens after ranking and article classification:
 
 If there are not enough qualifying long articles or short posts, the digest returns fewer items rather than repeating an author.
 
-The X search window defaults to `DIGEST_RUN_EVERY_DAYS * 2`, capped at 7 days because X recent search only supports the most recent 7 days. For example, a 3-day cadence searches the last 6 days, while a 7-day cadence searches the last 7 days. Set `DIGEST_LOOKBACK_DAYS` to override this explicitly within that limit.
+The X search window defaults to `DIGEST_RUN_EVERY_DAYS`, capped at 7 days because X recent search only supports the most recent 7 days. For example, a 3-day cadence searches only the last 3 days. Set `DIGEST_LOOKBACK_DAYS` to use a shorter window; values above the cadence are capped so older posts cannot enter ranking.
 
 Relevant environment variables:
 
