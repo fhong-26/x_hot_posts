@@ -126,6 +126,7 @@ The default digest mix is:
 - 2 long articles.
 - 4 short posts.
 - Unique authors across every selected item.
+- Primary posts only; retweets and replies are excluded from X collection.
 
 Long articles are posts with a fetched linked article whose extracted text is at least `DIGEST_LONG_ARTICLE_MIN_CHARS`, currently `1500` characters by default. Short posts are all other selected X posts.
 

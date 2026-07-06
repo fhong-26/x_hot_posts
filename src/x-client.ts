@@ -29,6 +29,10 @@ type XPost = {
   created_at?: string;
   author_id?: string;
   public_metrics?: PublicMetrics;
+  referenced_tweets?: Array<{
+    type: "retweeted" | "quoted" | "replied_to";
+    id: string;
+  }>;
   entities?: {
     urls?: XUrlEntity[];
   };
@@ -64,16 +68,17 @@ function quoteTerm(term: string): string {
 export function buildSearchQueries(config: DigestConfig): BuiltQuery[] {
   const queries: BuiltQuery[] = [];
   const startTime = getLookbackStart(config);
+  const primaryPostFilters = `lang:${config.language} -is:retweet -is:reply`;
 
   for (const topic of config.topics) {
-    const query = `${quoteTerm(topic)} lang:${config.language} -is:retweet`;
+    const query = `${quoteTerm(topic)} ${primaryPostFilters}`;
     const url = buildRecentSearchUrl(query, config.maxResultsPerQuery, startTime);
     const readableUrl = buildReadableSearchUrl(query, startTime);
     queries.push({ label: `topic:${topic}`, topic, query, url, readableUrl });
   }
 
   for (const handle of config.handles) {
-    const query = `from:${handle} lang:${config.language} -is:retweet`;
+    const query = `from:${handle} ${primaryPostFilters}`;
     const url = buildRecentSearchUrl(query, config.maxResultsPerQuery, startTime);
     const readableUrl = buildReadableSearchUrl(query, startTime);
     queries.push({ label: `people:${handle}`, query, url, readableUrl });
@@ -101,7 +106,7 @@ function buildRecentSearchUrl(query: string, maxResults: number, startTime: Date
     query,
     start_time: startTime.toISOString().replace(/\.\d{3}Z$/, "Z"),
     max_results: String(maxResults),
-    "tweet.fields": "created_at,author_id,public_metrics,entities,context_annotations",
+    "tweet.fields": "created_at,author_id,public_metrics,entities,context_annotations,referenced_tweets",
     expansions: "author_id",
     "user.fields": "username,name,verified,public_metrics",
   });
@@ -126,6 +131,10 @@ function mapAuthor(post: XPost, usersById: Map<string, XUser>): SourceAuthor {
     username: author?.username || "unknown",
     name: author?.name || author?.username || "Unknown",
   };
+}
+
+function isReplyPost(post: XPost): boolean {
+  return post.referenced_tweets?.some((reference) => reference.type === "replied_to") ?? false;
 }
 
 function mergePost(existing: SourcePost, incoming: SourcePost): SourcePost {
@@ -173,6 +182,10 @@ export async function collectXPosts(config: DigestConfig): Promise<CollectionRes
 
     for (const rawPost of payload.data ?? []) {
       returnedPostIds.add(rawPost.id);
+      if (isReplyPost(rawPost)) {
+        continue;
+      }
+
       const metrics = rawPost.public_metrics ?? {};
       if ((metrics.like_count ?? 0) < config.minLikes) {
         continue;
