@@ -7,6 +7,11 @@ export type EmailDeliveryResult =
   | { status: "disabled" }
   | { status: "sent"; messageId?: string; recipients: string[] };
 
+const PROJECT_NAME = "X hot posts";
+const PROJECT_URL = "https://github.com/fhong-26/x_hot_posts";
+const AUTHOR_NAME = "fhong-26";
+const AUTHOR_URL = "https://github.com/fhong-26";
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -46,6 +51,10 @@ function renderTextSearch(query: SearchTrace): string {
   return `- ${query.label}: ${query.resultCount} results\n  ${query.readableUrl}`;
 }
 
+function renderTextFooter(): string {
+  return `Generated using the project ${PROJECT_NAME} (${PROJECT_URL}) by ${AUTHOR_NAME} (${AUTHOR_URL}).`;
+}
+
 function renderTextDigest(digest: Digest): string {
   const synthesis = digest.synthesis
     ? [
@@ -72,6 +81,8 @@ function renderTextDigest(digest: Digest): string {
     "",
     "Search Trace",
     digest.trace.searchQueries.map(renderTextSearch).join("\n"),
+    "",
+    renderTextFooter(),
   ].join("\n");
 }
 
@@ -103,6 +114,17 @@ function renderHtmlSearch(query: SearchTrace): string {
       <a href="${escapeHtml(query.readableUrl)}" style="color:#255c99;">${escapeHtml(query.label)}</a>
       <span style="color:#68635f;"> - ${query.resultCount} results</span>
     </li>
+  `;
+}
+
+function renderHtmlFooter(): string {
+  return `
+    <p style="border-top:1px solid #ddd7ce;color:#68635f;font-size:13px;line-height:1.45;margin:18px 0 0;padding-top:16px;">
+      Generated using the project
+      <a href="${escapeHtml(PROJECT_URL)}" style="color:#255c99;">${escapeHtml(PROJECT_NAME)}</a>
+      by
+      <a href="${escapeHtml(AUTHOR_URL)}" style="color:#255c99;">${escapeHtml(AUTHOR_NAME)}</a>.
+    </p>
   `;
 }
 
@@ -145,6 +167,7 @@ function renderHtmlDigest(digest: Digest): string {
               ${digest.trace.searchQueries.map(renderHtmlSearch).join("")}
             </ul>
           </section>
+          ${renderHtmlFooter()}
         </main>
       </body>
     </html>
