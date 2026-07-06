@@ -56,11 +56,12 @@ export function loadConfig(): DigestConfig {
     Math.max(3, Math.floor(parseNumber(process.env.DIGEST_SHORT_POST_COUNT, 4))),
   );
   const digestRunEveryDays = Math.max(1, Math.floor(parseNumber(process.env.DIGEST_RUN_EVERY_DAYS, 3)));
+  const maxLookbackDays = Math.min(X_RECENT_SEARCH_MAX_LOOKBACK_DAYS, digestRunEveryDays);
   const digestLookbackDays = Math.min(
-    X_RECENT_SEARCH_MAX_LOOKBACK_DAYS,
+    maxLookbackDays,
     Math.max(
       1,
-      Math.floor(parseNumber(process.env.DIGEST_LOOKBACK_DAYS, digestRunEveryDays * 2)),
+      Math.floor(parseNumber(process.env.DIGEST_LOOKBACK_DAYS, digestRunEveryDays)),
     ),
   );
 
