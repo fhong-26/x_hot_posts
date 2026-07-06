@@ -156,7 +156,7 @@ Relevant environment variables:
 The app uses a two-tier model strategy:
 
 - Cheap summary model for each post/article item.
-- Strong synthesis model for the final daily brief: themes, tensions, and why the set matters together.
+- Strong synthesis model for the final daily brief: a unified summary, themes, tensions, and why the set matters together.
 
 Default configuration:
 

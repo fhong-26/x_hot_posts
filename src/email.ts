@@ -59,10 +59,13 @@ function renderTextDigest(digest: Digest): string {
   const synthesis = digest.synthesis
     ? [
         "Synthesis",
-        digest.synthesis.whyItMatters,
+        digest.synthesis.summary || digest.synthesis.whyItMatters,
+        digest.synthesis.summary ? `Why it matters: ${digest.synthesis.whyItMatters}` : undefined,
         `Themes: ${digest.synthesis.themes.join(", ")}`,
         `Tensions: ${digest.synthesis.contradictions.join(" | ")}`,
-      ].join("\n")
+      ]
+        .filter(Boolean)
+        .join("\n")
     : "Synthesis: not generated";
 
   return [
@@ -133,7 +136,12 @@ function renderHtmlDigest(digest: Digest): string {
     ? `
       <section style="background:#f5f2eb;border:1px solid #e4ded4;border-radius:8px;padding:16px;margin:18px 0;">
         <h2 style="font-size:20px;margin:0 0 10px;">Today's Synthesis</h2>
-        <p style="line-height:1.55;margin:0 0 12px;">${escapeHtml(digest.synthesis.whyItMatters)}</p>
+        <p style="line-height:1.55;margin:0 0 12px;">${escapeHtml(digest.synthesis.summary || digest.synthesis.whyItMatters)}</p>
+        ${
+          digest.synthesis.summary
+            ? `<p style="line-height:1.5;margin:0 0 12px;"><strong>Why it matters:</strong> ${escapeHtml(digest.synthesis.whyItMatters)}</p>`
+            : ""
+        }
         <p style="margin:0 0 8px;"><strong>Themes:</strong> ${escapeHtml(digest.synthesis.themes.join(", "))}</p>
         <p style="margin:0;"><strong>Tensions:</strong> ${escapeHtml(digest.synthesis.contradictions.join(" | "))}</p>
       </section>

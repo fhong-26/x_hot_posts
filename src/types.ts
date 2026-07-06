@@ -145,6 +145,7 @@ export type DigestItem = {
 };
 
 export type DailySynthesis = {
+  summary?: string;
   themes: string[];
   contradictions: string[];
   whyItMatters: string;
@@ -179,7 +180,7 @@ export type DigestTrace = {
 };
 
 export type Digest = {
-  schemaVersion: 1 | 2 | 3;
+  schemaVersion: 1 | 2 | 3 | 4;
   generatedAt: string;
   digestDate: string;
   timezone: string;

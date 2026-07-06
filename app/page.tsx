@@ -70,6 +70,7 @@ export default async function Home() {
   const synthesisModel = digest.config.synthesisModel ?? "none";
   const longArticleCount = digest.items.filter((item) => getItemContentType(item) === "long_article").length;
   const shortPostCount = digest.items.length - longArticleCount;
+  const synthesisSummary = digest.synthesis?.summary ?? digest.synthesis?.whyItMatters;
 
   return (
     <main className="page">
@@ -142,12 +143,17 @@ export default async function Home() {
               <p className="eyebrow">Today&apos;s Synthesis</p>
               <h2>
                 <Sparkles aria-hidden="true" size={20} />
-                Themes, Tensions, and Why It Matters
+                Unified Summary, Themes, and Tensions
               </h2>
             </div>
             <span className="costChip">{formatUsd(digest.synthesis.cost.estimatedUsd)}</span>
           </div>
-          <p>{digest.synthesis.whyItMatters}</p>
+          {synthesisSummary ? <p>{synthesisSummary}</p> : null}
+          {digest.synthesis.summary ? (
+            <p className="synthesisWhy">
+              <strong>Why it matters:</strong> {digest.synthesis.whyItMatters}
+            </p>
+          ) : null}
           <div className="synthesisColumns">
             <div>
               <h3>Themes</h3>
