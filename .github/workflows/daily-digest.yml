@@ -65,8 +65,8 @@ jobs:
           DIGEST_LONG_ARTICLE_COUNT: ${{ vars.DIGEST_LONG_ARTICLE_COUNT || '2' }}
           DIGEST_SHORT_POST_COUNT: ${{ vars.DIGEST_SHORT_POST_COUNT || '4' }}
           DIGEST_LONG_ARTICLE_MIN_CHARS: ${{ vars.DIGEST_LONG_ARTICLE_MIN_CHARS || '1500' }}
-          DIGEST_TOPICS: ${{ vars.DIGEST_TOPICS || 'open source;Anthropic;harness engineering;loop engineering' }}
-          DIGEST_HANDLES: ${{ vars.DIGEST_HANDLES || 'karpathy,claudeai,AnthropicAI,bcherny,simonw' }}
+          DIGEST_TOPICS: ${{ vars.DIGEST_TOPICS || 'open source;Anthropic;harness engineering;loop engineering;LLM;AI Agents' }}
+          DIGEST_HANDLES: ${{ vars.DIGEST_HANDLES || 'karpathy,claudeai,AnthropicAI,bcherny,simonw,OpenAI,thsottiaux,NousResearch' }}
           DIGEST_MAX_RESULTS_PER_QUERY: ${{ vars.DIGEST_MAX_RESULTS_PER_QUERY || '10' }}
           DIGEST_MIN_LIKES: ${{ vars.DIGEST_MIN_LIKES || '20' }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}

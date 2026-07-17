@@ -7,9 +7,20 @@ const DEFAULT_TOPICS = [
   "Anthropic",
   "harness engineering",
   "loop engineering",
+  "LLM",
+  "AI Agents",
 ];
 
-const DEFAULT_HANDLES = ["karpathy", "claudeai", "AnthropicAI", "bcherny", "simonw"];
+const DEFAULT_HANDLES = [
+  "karpathy",
+  "claudeai",
+  "AnthropicAI",
+  "bcherny",
+  "simonw",
+  "OpenAI",
+  "thsottiaux",
+  "NousResearch",
+];
 const X_RECENT_SEARCH_MAX_LOOKBACK_DAYS = 7;
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {

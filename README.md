@@ -113,8 +113,8 @@ The X cost shown in the app is an estimate, not an official invoice. It uses `ra
 
 The default source pack is tuned for a lower-cost personal digest:
 
-- Topics: `open source`, `Anthropic`, `harness engineering`, `loop engineering`
-- Active people: `@karpathy`, `@claudeai`, `@AnthropicAI`, `@bcherny`, `@simonw`
+- Topics: `open source`, `Anthropic`, `harness engineering`, `loop engineering`, `LLM`, `AI Agents`
+- Active people: `@karpathy`, `@claudeai`, `@AnthropicAI`, `@bcherny`, `@simonw`, `@OpenAI`, `@thsottiaux`, `@NousResearch`
 - Optional people to try later: `@DarioAmodei`, `@AndrewYNg`, `@lennysan`, `@claude_code`
 
 Each extra person adds another X search. With `DIGEST_MAX_RESULTS_PER_QUERY=10`, each additional person can return up to 10 more posts.
